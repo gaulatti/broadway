@@ -20,7 +20,7 @@ test('landscape newspaper renders every shared editable field', () => {
     const value = `Edited ${field.key} & <news>`;
     assert.ok(render({ ...defaultProps, [field.key]: value }).includes(Handlebars.escapeExpression(value)), `${field.key} reaches the document`);
   }
-  assert.ok(html.includes(`class="page-photo" src="${Handlebars.escapeExpression(defaultProps.imageUrl)}"`));
+  assert.ok(html.includes(`class="page-photo" data-export-backdrop src="${Handlebars.escapeExpression(defaultProps.imageUrl)}"`));
   assert.match(html, /<span>October 3, 2026<\/span>/);
 });
 

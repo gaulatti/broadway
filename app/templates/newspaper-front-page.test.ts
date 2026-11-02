@@ -18,7 +18,7 @@ test('newspaper gallery fixture renders every editable field through the real te
     const value = `Edited ${field.key} & <news>`;
     assert.ok(render({ ...defaultProps, [field.key]: value }).includes(Handlebars.escapeExpression(value)), `${field.key} reaches the document`);
   }
-  assert.ok(html.includes(`class="page-photo" src="${Handlebars.escapeExpression(defaultProps.imageUrl)}"`));
+  assert.ok(html.includes(`class="page-photo" data-export-backdrop src="${Handlebars.escapeExpression(defaultProps.imageUrl)}"`));
   assert.match(html, /class="publication">banger<\/p>/);
   assert.match(html, /\.page-photo, \.photo-shade \{ position: absolute; inset: 0; width: 100%; height: 100%; \}/);
   assert.doesNotMatch(html, /class="article-body"/);

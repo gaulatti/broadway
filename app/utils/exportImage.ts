@@ -124,6 +124,40 @@ async function waitForImages(node: HTMLElement): Promise<void> {
 }
 
 /**
+ * Compose the final PNG: page background colour, the backdrop photo center-cropped to fill the
+ * canvas (object-fit: cover), then the transparent capture of everything else on top.
+ */
+async function compositeBackdrop(backdrop: HTMLImageElement, overlayDataUrl: string, width: number, height: number): Promise<Blob> {
+  if (!backdrop.naturalWidth || !backdrop.naturalHeight) throw new ImageExportError('external-resource', 'The cover photo has no pixels to export.');
+  const overlay = new Image();
+  overlay.src = overlayDataUrl;
+  await overlay.decode();
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  if (!context) throw new ImageExportError('capture', 'The browser could not allocate a canvas for this export size.');
+
+  const body = backdrop.ownerDocument.body;
+  context.fillStyle = backdrop.ownerDocument.defaultView?.getComputedStyle(body).backgroundColor || '#000';
+  context.fillRect(0, 0, width, height);
+  const scale = Math.max(width / backdrop.naturalWidth, height / backdrop.naturalHeight);
+  const sourceWidth = width / scale;
+  const sourceHeight = height / scale;
+  context.drawImage(backdrop, (backdrop.naturalWidth - sourceWidth) / 2, (backdrop.naturalHeight - sourceHeight) / 2, sourceWidth, sourceHeight, 0, 0, width, height);
+  context.drawImage(overlay, 0, 0, width, height);
+
+  return new Promise<Blob>((resolve, reject) => {
+    try {
+      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new ImageExportError('capture', 'The browser could not encode the PNG at this size.'))), 'image/png');
+    } catch (reason) {
+      reject(new ImageExportError('external-resource', 'The cover photo cannot be embedded in the PNG. Upload a local image or use a CORS-enabled source.', { cause: reason }));
+    }
+  });
+}
+
+/**
  * Resolve the actual capture target for a preview node.
  * Handlebars templates render inside an iframe, so we capture the iframe body
  * instead of the wrapper div. React templates render directly and are returned as-is.
@@ -170,44 +204,40 @@ export async function exportNodeToPng(
     // Wait for images to load
     await waitForImages(targetNode);
 
-    // CRITICAL: Do a first render pass to trigger all image loads and state updates
-    // This ensures React state (like dominant color from onLoad) is fully updated
-    await toPng(targetNode, {
+    // A full-bleed photo marked data-export-backdrop is painted on a canvas instead of inside the
+    // SVG capture, where a large photo can be dropped silently. Everything else is captured as usual.
+    const backdrop = targetNode.querySelector<HTMLImageElement>('img[data-export-backdrop]');
+    const captureOptions = {
       width,
       height,
       pixelRatio: 1,
-      cacheBust: false,
-      fontEmbedCSS
-    });
+      fontEmbedCSS,
+      ...(backdrop ? { filter: (domNode: HTMLElement) => domNode !== backdrop, style: { background: 'transparent' } } : {})
+    };
+
+    // CRITICAL: Do a first render pass to trigger all image loads and state updates
+    // This ensures React state (like dominant color from onLoad) is fully updated
+    await toPng(targetNode, { ...captureOptions, cacheBust: false });
 
     // Wait for React to flush all state updates
     await new Promise((resolve) => setTimeout(resolve, 100));
 
     // Now capture the final render with all state updates applied
     const dataUrl = await toPng(targetNode, {
-      width,
-      height,
-      pixelRatio: 1,
+      ...captureOptions,
       cacheBust: true,
-      fontEmbedCSS,
       // Include external fonts and resources
       includeQueryParams: true,
-      // CRITICAL: Custom filter to handle CORS for external images
-      filter: (domNode: HTMLElement) => {
-        // Don't exclude any nodes
-        return true;
-      },
-      // Custom fetch function to handle CORS for images
+      // Custom fetch function to handle CORS for external images
       fetchRequestInit: {
         mode: 'cors',
         credentials: 'omit'
       }
     });
 
-    // Convert to blob and download
-    const response = await fetch(dataUrl);
-    const blob = await response.blob();
+    const blob = backdrop ? await compositeBackdrop(backdrop, dataUrl, width, height) : await (await fetch(dataUrl)).blob();
 
+    // Convert to blob and download
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;

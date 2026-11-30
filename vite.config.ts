@@ -11,7 +11,6 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BLEECKER_REMOTE_FONT_IMPORT = /^@import url\(['"]https:\/\/fonts\.googleapis\.com\/[^\n]+\);\s*/;
 const BLEECKER_STYLES_IMPORT = '@import "@gaulatti/bleecker/styles.base.css";';
 const BLEECKER_STYLES_PATH = path.resolve(__dirname, 'node_modules/@gaulatti/bleecker/src/styles/global.css');
-const BLEECKER_TOKENS_PATH = path.resolve(__dirname, 'node_modules/@gaulatti/bleecker/src/styles/tokens.generated.css');
 
 function packageBleeckerFontsLocally() {
   return {
@@ -27,7 +26,8 @@ function packageBleeckerFontsLocally() {
 
       const localBleeckerStyles = bleeckerStyles
         .replace(BLEECKER_REMOTE_FONT_IMPORT, '')
-        .replace('@import "./tokens.generated.css";', fs.readFileSync(BLEECKER_TOKENS_PATH, 'utf8'))
+        // Inlined into app.css, so Bleecker's own relative imports are inlined too.
+        .replace(/@import "\.\/([\w.-]+\.css)";/g, (_match, file: string) => fs.readFileSync(path.join(path.dirname(BLEECKER_STYLES_PATH), file), 'utf8'))
         .replace('@source "../**/*.{ts,tsx}";', '');
       if (/https:\/\/fonts\.(googleapis|gstatic)\.com/.test(localBleeckerStyles)) {
         throw new Error('Bleecker global styles contain an unexpected remote font dependency.');

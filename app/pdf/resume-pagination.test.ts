@@ -108,3 +108,27 @@ test('expertise that overflows the page-1 sidebar is exported on the continuatio
   }
   assertResumePdfLayoutFits(layout, 2);
 });
+
+test('earlier experience role groups stack without overlapping in the PDF', async () => {
+  const { layout, props } = await render();
+  const roles = props.earlierExperiences.map((group) => group.role);
+  // Each role group is a View whose first Text is "Role · dates"; collect them in document order.
+  const groups: any[] = [];
+  const walk = (node: any) => {
+    const first = node.children?.[0];
+    if (node.type === 'VIEW' && first?.type === 'TEXT' && roles.some((role) => text(first).startsWith(role))) groups.push(node);
+    else (node.children || []).forEach(walk);
+  };
+  walk(layout);
+  assert.equal(groups.length, roles.length);
+  for (const group of groups) {
+    for (const child of group.children) {
+      if (child.type === 'TEXT') assert.ok(child.box.height > 0, `"${text(child).slice(0, 40)}" has ${child.lines?.length} lines but no height`);
+    }
+    const bottom = Math.max(...group.children.map((child: any) => child.box.top + child.box.height));
+    assert.ok(group.box.height >= bottom - 0.01, 'a role group is at least as tall as its contents');
+  }
+  for (let i = 1; i < groups.length; i++) {
+    assert.ok(groups[i].box.top >= groups[i - 1].box.top + groups[i - 1].box.height, `group ${i} overlaps the one above it`);
+  }
+});

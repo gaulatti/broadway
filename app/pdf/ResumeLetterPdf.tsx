@@ -581,6 +581,16 @@ const S = StyleSheet.create({
     marginTop: 4,
     flexShrink: 0
   },
+  // No `flex: 1` here (unlike snapshotSkillText): in a column it zeroes the
+  // paragraph's height and the next role group overlaps it.
+  earlierPositions: {
+    fontFamily: 'Libre Franklin',
+    fontWeight: 400,
+    fontSize: 8,
+    color: C.TEXT,
+    lineHeight: EARLIER_POSITIONS_LINE_HEIGHT,
+    marginTop: 2
+  },
   snapshotSkillText: {
     fontFamily: 'Libre Franklin',
     fontWeight: 400,
@@ -750,10 +760,10 @@ const PdfEarlierExperience = ({ card }: { card: Extract<ResumeSecondaryCard, { t
       <View key={group.id} style={{ marginTop: groupIndex > 0 ? EARLIER_GROUP_GAP : 0 }} wrap={false}>
         <Text style={{ fontFamily: 'Encode Sans', fontWeight: 500, fontSize: 8.5, color: C.DEEP_SEA }}>
           {group.role}
-          {group.date ? <Text style={{ color: C.SECONDARY, fontWeight: 400 }}>{` · ${group.date}`}</Text> : null}
+          {group.date ? <Text style={{ color: C.SECONDARY }}>{` · ${group.date}`}</Text> : null}
         </Text>
         {group.positions.length > 0 && (
-          <Text style={[S.snapshotSkillText, { marginTop: 2, lineHeight: EARLIER_POSITIONS_LINE_HEIGHT }]}>
+          <Text style={S.earlierPositions}>
             {group.positions.map((position, index) => (
               <React.Fragment key={`${group.id}-${index}`}>
                 {index > 0 && <Text style={{ color: C.DESERT }}>{EARLIER_POSITION_SEPARATOR}</Text>}

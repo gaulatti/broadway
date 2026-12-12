@@ -355,7 +355,7 @@ export const EarlierExperienceCard = ({ groups }: { groups: ResumeEarlierGroup[]
         <div key={group.id}>
           <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 500, fontSize: '8.5px', color: C.DEEP_SEA }}>
             {group.role}
-            {group.date && <span style={{ color: C.SECONDARY, fontWeight: 400 }}> · {group.date}</span>}
+            {group.date && <span style={{ color: C.SECONDARY }}> · {group.date}</span>}
           </div>
           {group.positions.length > 0 && (
             <div style={{ marginTop: '2px', fontFamily: FONT_BODY, fontWeight: 400, fontSize: '8px', color: C.TEXT, lineHeight: EARLIER_POSITIONS_LINE_HEIGHT }}>

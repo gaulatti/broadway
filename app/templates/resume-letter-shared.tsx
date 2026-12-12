@@ -5,6 +5,7 @@
 
 import React from 'react';
 import { RESUME_CARD, RESUME_TYPE } from './resumeGeometry';
+import { EARLIER_GROUP_GAP, EARLIER_POSITION_SEPARATOR, EARLIER_POSITIONS_LINE_HEIGHT, type ResumeEarlierGroup } from './resumeSecondaryLayout';
 
 // ─── Desert & Sea Palette ───────────────────────────────────────────────────
 
@@ -297,3 +298,77 @@ export const ExpEntry = ({ role, company, date, highlights, subSpotlight }: ExpE
     </div>
   );
 };
+
+/** Sidebar "Expertise" block; page 1 shows the groups that fit and later pages continue the rest. */
+export const SidebarExpertise = ({ groups }: { groups: Array<{ id: string; title: string; text: string }> }) =>
+  groups.length === 0 ? null : (
+    <div style={{ marginBottom: '16px' }}>
+      <div
+        style={{
+          fontFamily: FONT_DISPLAY,
+          fontSize: '8px',
+          color: C.TERRACOTTA,
+          letterSpacing: '1.4px',
+          textTransform: 'uppercase' as const,
+          marginBottom: '6px',
+          fontWeight: 500
+        }}
+      >
+        Expertise
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
+        {groups.map((group) => (
+          <div key={`sidebar-expertise-${group.id}`}>
+            <div
+              style={{
+                fontFamily: FONT_DISPLAY,
+                fontSize: '7.5px',
+                color: C.DEEP_SEA,
+                letterSpacing: '0.2px',
+                fontWeight: 500,
+                marginBottom: '3px'
+              }}
+            >
+              {group.title}
+            </div>
+            <div
+              style={{
+                fontFamily: FONT_BODY,
+                fontSize: '7px',
+                color: C.TEXT,
+                lineHeight: '1.35'
+              }}
+            >
+              {group.text}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+/** Earlier Experience: one line per role ("Role · dates"), with that role's positions run in below. */
+export const EarlierExperienceCard = ({ groups }: { groups: ResumeEarlierGroup[] }) => (
+  <SnapshotCard frameless>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: `${EARLIER_GROUP_GAP}px` }}>
+      {groups.map((group) => (
+        <div key={group.id}>
+          <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 500, fontSize: '8.5px', color: C.DEEP_SEA }}>
+            {group.role}
+            {group.date && <span style={{ color: C.SECONDARY, fontWeight: 400 }}> · {group.date}</span>}
+          </div>
+          {group.positions.length > 0 && (
+            <div style={{ marginTop: '2px', fontFamily: FONT_BODY, fontWeight: 400, fontSize: '8px', color: C.TEXT, lineHeight: EARLIER_POSITIONS_LINE_HEIGHT }}>
+              {group.positions.map((position, index) => (
+                <React.Fragment key={`${group.id}-${index}`}>
+                  {index > 0 && <span style={{ color: C.DESERT }}>{EARLIER_POSITION_SEPARATOR}</span>}
+                  {position}
+                </React.Fragment>
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  </SnapshotCard>
+);

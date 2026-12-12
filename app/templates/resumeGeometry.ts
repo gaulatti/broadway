@@ -8,7 +8,19 @@ export const RESUME_PAGE = {
   primaryBottom: 38,
   secondaryBottom: 40,
   primaryRight: 42,
-  secondaryRight: 42
+  secondaryRight: 42,
+  primaryLeft: 20,
+  secondaryLeft: 22
+} as const;
+
+/** Sidebar text column: width minus the 1px border and the horizontal padding each page applies. */
+export const RESUME_SIDEBAR = {
+  primaryPaddingLeft: 18,
+  primaryPaddingRight: 36,
+  secondaryPaddingLeft: 16,
+  secondaryPaddingRight: 34,
+  primaryContentWidth: RESUME_PAGE.primarySidebarWidth - 1 - 18 - 36,
+  secondaryContentWidth: RESUME_PAGE.secondarySidebarWidth - 1 - 16 - 34
 } as const;
 
 export const RESUME_TYPE = {

@@ -5,9 +5,9 @@
  */
 
 import React from 'react';
-import { RESUME_PAGE } from './resumeGeometry';
+import { RESUME_PAGE, RESUME_SIDEBAR } from './resumeGeometry';
 import type { ResumeLetterProps } from './TemplateResumeLetterP1';
-import { buildResumeSecondaryPages } from './resumeSecondaryLayout';
+import { buildResumePaginatedCards } from './resumeSecondaryLayout';
 import {
   C,
   FONT_BODY,
@@ -18,15 +18,18 @@ import {
   Bullet,
   SectionHeading,
   SnapshotCard,
-  ExpEntry
+  ExpEntry,
+  SidebarExpertise,
+  EarlierExperienceCard
 } from './resume-letter-shared';
 
 const TemplateResumeLetterP2: React.FC<ResumeLetterProps> = (props) => {
   const { name } = props;
-  const secondaryPages = buildResumeSecondaryPages(props);
+  const plan = buildResumePaginatedCards(props);
   const pageIndex = Math.max(0, props.secondaryPageIndex || 0);
   const pageNumber = pageIndex + 2;
-  const cards = secondaryPages[pageIndex] || [];
+  const cards = plan.secondary[pageIndex] || [];
+  const expertiseGroups = plan.expertise.secondary[pageIndex] || [];
 
   return (
     <div
@@ -51,9 +54,9 @@ const TemplateResumeLetterP2: React.FC<ResumeLetterProps> = (props) => {
           borderLeft: `1px solid ${C.SAND}`,
           background: `linear-gradient(180deg, ${C.DESERT}14 0%, ${C.TERRACOTTA}08 50%, ${C.SEA}14 100%)`,
           paddingTop: `${28 + CONTENT_SAFE_INSET}px`,
-          paddingRight: `${16 + CONTENT_SAFE_INSET}px`,
+          paddingRight: RESUME_SIDEBAR.secondaryPaddingRight,
           paddingBottom: RESUME_PAGE.secondaryBottom,
-          paddingLeft: '16px',
+          paddingLeft: RESUME_SIDEBAR.secondaryPaddingLeft,
           display: 'flex',
           flexDirection: 'column'
         }}
@@ -85,6 +88,8 @@ const TemplateResumeLetterP2: React.FC<ResumeLetterProps> = (props) => {
           </div>
         </div>
 
+        <SidebarExpertise groups={expertiseGroups} />
+
         <div style={{ marginTop: 'auto' }}>
           <img src='/logo.svg' alt='Broadway logo' style={{ width: '24px', height: 'auto', opacity: 0.75, marginBottom: '10px' }} />
           <div
@@ -114,7 +119,7 @@ const TemplateResumeLetterP2: React.FC<ResumeLetterProps> = (props) => {
           paddingTop: `${28 + CONTENT_SAFE_INSET}px`,
           paddingRight: RESUME_PAGE.secondaryRight,
           paddingBottom: RESUME_PAGE.secondaryBottom,
-          paddingLeft: '22px',
+          paddingLeft: RESUME_PAGE.secondaryLeft,
           display: 'flex',
           flexDirection: 'column'
         }}
@@ -168,38 +173,7 @@ const TemplateResumeLetterP2: React.FC<ResumeLetterProps> = (props) => {
                 </SnapshotCard>
               )}
 
-              {card.type === 'earlier' && (
-                <SnapshotCard frameless>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    {card.items.map((item, itemIndex) => (
-                      <div key={`earlier-secondary-${itemIndex}`} style={{ display: 'flex', alignItems: 'flex-start', gap: '5px' }}>
-                        <span
-                          style={{
-                            width: '4px',
-                            height: '4px',
-                            borderRadius: '50%',
-                            backgroundColor: C.DESERT,
-                            marginTop: '4px',
-                            flexShrink: 0,
-                            display: 'inline-block'
-                          }}
-                        />
-                        <span
-                          style={{
-                            fontFamily: FONT_BODY,
-                            fontWeight: 400,
-                            fontSize: '8px',
-                            color: C.TEXT,
-                            lineHeight: '1.35'
-                          }}
-                        >
-                          {item}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </SnapshotCard>
-              )}
+              {card.type === 'earlier' && <EarlierExperienceCard groups={card.groups} />}
             </React.Fragment>
           );
         })}

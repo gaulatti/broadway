@@ -80,7 +80,14 @@ export const resumeData: ResumeLetterProps = {
     }
   ],
 
-  earlierExperiences: [{ id: 'earlier-1', text: 'Freelance Software Engineer — agencies and startups, Remote & Santiago, Chile · 2010 – 2016' }],
+  earlierExperiences: [
+    {
+      id: 'earlier-1',
+      role: 'Freelance Software Engineer',
+      date: '2010 – 2016',
+      positions: [{ id: 'earlier-1-1', company: 'Agencies and startups', location: 'Remote & Santiago, Chile', date: '' }]
+    }
+  ],
   spotlights: [
     {
       id: 'spotlight-1',

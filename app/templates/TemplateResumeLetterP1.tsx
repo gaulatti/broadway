@@ -6,7 +6,7 @@
  */
 
 import React from 'react';
-import { RESUME_PAGE, RESUME_TYPE } from './resumeGeometry';
+import { RESUME_PAGE, RESUME_SIDEBAR, RESUME_TYPE } from './resumeGeometry';
 import type { FieldDef, TemplateDefinition } from './types';
 import { resumeData } from './resumeData';
 import TemplateResumeLetterP2 from './TemplateResumeLetterP2';
@@ -22,7 +22,9 @@ import {
   Bullet,
   SectionHeading,
   SnapshotCard,
-  ExpEntry
+  ExpEntry,
+  SidebarExpertise,
+  EarlierExperienceCard
 } from './resume-letter-shared';
 
 // ─── Data shape ─────────────────────────────────────────────────────────────
@@ -53,9 +55,19 @@ export interface ResumeSkillGroup {
   items: string[];
 }
 
+export interface ResumeEarlierPositionItem {
+  id: string;
+  company: string;
+  location: string;
+  date: string;
+}
+
+/** One role (e.g. "Lead Web Developer") with every earlier position held under it. */
 export interface ResumeEarlierExperienceItem {
   id: string;
-  text: string;
+  role: string;
+  date: string;
+  positions: ResumeEarlierPositionItem[];
 }
 
 export interface ResumeSpotlightItem {
@@ -94,22 +106,14 @@ export interface ResumeLetterProps {
 
 const TemplateResumeLetterP1: React.FC<ResumeLetterProps> = (props) => {
   const clean = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
-  const { name, title, email, phone, location, contactLinks, languages, introStatement, skillGroups, education } = props;
+  const { name, title, email, phone, location, contactLinks, languages, introStatement, education } = props;
   const links = (contactLinks || []).map((item) => clean(item)).filter(Boolean);
   const languageItems = (languages || []).filter((item) => item && (clean(item.language) || clean(item.proficiency)));
   const educationItems = (education || []).filter((item) => item && (clean(item.degree) || clean(item.school) || clean(item.date)));
-  const expertiseGroups = (skillGroups || [])
-    .filter((group) => Boolean(group))
-    .map((group, index) => ({
-      id: group.id || `skills-group-${index}`,
-      title: clean(group.title) || 'Skills',
-      text: (group.items || [])
-        .map((item) => clean(item))
-        .filter(Boolean)
-        .join(' • ')
-    }))
-    .filter((group) => group.title || group.text);
-  const { primary: primaryCards } = buildResumePaginatedCards(props);
+  const {
+    primary: primaryCards,
+    expertise: { primary: expertiseGroups }
+  } = buildResumePaginatedCards(props);
 
   return (
     <div
@@ -132,9 +136,9 @@ const TemplateResumeLetterP1: React.FC<ResumeLetterProps> = (props) => {
           width: RESUME_PAGE.primarySidebarWidth,
           background: `linear-gradient(180deg, ${C.DESERT}15 0%, ${C.TERRACOTTA}08 50%, ${C.SEA}12 100%)`,
           paddingTop: `${28 + CONTENT_SAFE_INSET}px`,
-          paddingRight: `${18 + CONTENT_SAFE_INSET}px`,
+          paddingRight: RESUME_SIDEBAR.primaryPaddingRight,
           paddingBottom: `${28 + CONTENT_SAFE_INSET}px`,
-          paddingLeft: '18px',
+          paddingLeft: RESUME_SIDEBAR.primaryPaddingLeft,
           display: 'flex',
           flexDirection: 'column',
           borderLeft: `1px solid ${C.SAND}`,
@@ -192,55 +196,7 @@ const TemplateResumeLetterP1: React.FC<ResumeLetterProps> = (props) => {
           </div>
         )}
 
-        {expertiseGroups.length > 0 && (
-          <div
-            style={{
-              marginBottom: '16px'
-            }}
-          >
-            <div
-              style={{
-                fontFamily: FONT_DISPLAY,
-                fontSize: '8px',
-                color: C.TERRACOTTA,
-                letterSpacing: '1.4px',
-                textTransform: 'uppercase' as const,
-                marginBottom: '6px',
-                fontWeight: 500
-              }}
-            >
-              Expertise
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
-              {expertiseGroups.map((group) => (
-                <div key={`sidebar-expertise-${group.id}`}>
-                  <div
-                    style={{
-                      fontFamily: FONT_DISPLAY,
-                      fontSize: '7.5px',
-                      color: C.DEEP_SEA,
-                      letterSpacing: '0.2px',
-                      fontWeight: 500,
-                      marginBottom: '3px'
-                    }}
-                  >
-                    {group.title}
-                  </div>
-                  <div
-                    style={{
-                      fontFamily: FONT_BODY,
-                      fontSize: '7px',
-                      color: C.TEXT,
-                      lineHeight: '1.35'
-                    }}
-                  >
-                    {group.text}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
+        <SidebarExpertise groups={expertiseGroups} />
 
         {languageItems.length > 0 && (
           <div
@@ -331,7 +287,7 @@ const TemplateResumeLetterP1: React.FC<ResumeLetterProps> = (props) => {
           paddingTop: `${28 + CONTENT_SAFE_INSET}px`,
           paddingRight: RESUME_PAGE.primaryRight,
           paddingBottom: RESUME_PAGE.primaryBottom,
-          paddingLeft: '20px',
+          paddingLeft: RESUME_PAGE.primaryLeft,
           display: 'flex',
           flexDirection: 'column',
           position: 'relative'
@@ -480,38 +436,7 @@ const TemplateResumeLetterP1: React.FC<ResumeLetterProps> = (props) => {
                 </SnapshotCard>
               )}
 
-              {card.type === 'earlier' && (
-                <SnapshotCard frameless>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    {card.items.map((item, itemIndex) => (
-                      <div key={`earlier-primary-${itemIndex}`} style={{ display: 'flex', alignItems: 'flex-start', gap: '5px' }}>
-                        <span
-                          style={{
-                            width: '4px',
-                            height: '4px',
-                            borderRadius: '50%',
-                            backgroundColor: C.DESERT,
-                            marginTop: '4px',
-                            flexShrink: 0,
-                            display: 'inline-block'
-                          }}
-                        />
-                        <span
-                          style={{
-                            fontFamily: FONT_BODY,
-                            fontWeight: 400,
-                            fontSize: '8px',
-                            color: C.TEXT,
-                            lineHeight: '1.35'
-                          }}
-                        >
-                          {item}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </SnapshotCard>
-              )}
+              {card.type === 'earlier' && <EarlierExperienceCard groups={card.groups} />}
             </React.Fragment>
           );
         })}

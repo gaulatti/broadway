@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0.0",
+  "schemaVersion": "2.1.0",
   "templateId": "resume_letter",
   "profile": {
     "name": "Morgan Example",
@@ -34,7 +34,7 @@
     {
       "title": "Staff Software Engineer",
       "company": "ExampleCo",
-      "date": "2020 \u2013 Present",
+      "date": "2020 – Present",
       "highlights": [
         "Designed reliable services, improved delivery workflows, and helped engineers operate production systems. Designed reliable services, improved delivery workflows, and helped engineers operate production systems. Designed reliable services, improved.",
         "Designed reliable services, improved delivery workflows, and helped engineers operate production systems. Designed reliable services, improved delivery workflows, and helped engineers operate production systems. Designed reliable se."
@@ -48,7 +48,7 @@
     {
       "title": "Senior Software Engineer II",
       "company": "Acorn",
-      "date": "2017 \u2013 2020",
+      "date": "2017 – 2020",
       "highlights": [
         "Designed reliable services, improved delivery workflows, and helped engineers operate production systems. Designed reliable services, improved deli.",
         "Designed reliable services, improved delivery workflows, and helped engineers operate production systems. Designed reliable services, improved deli."
@@ -62,7 +62,7 @@
     {
       "title": "Staff Software Engineer",
       "company": "Example Broadcasting Company",
-      "date": "2017 \u2013 2020",
+      "date": "2017 – 2020",
       "highlights": [
         "Designed reliable services, improved delivery workflows, and helped engineers operate production systems. Designed reliable services, improved delivery workflows, and helped engineers operate prod.",
         "Designed reliable services, improved delivery workflows, and helped engineers operate production systems. Designed reliable."
@@ -76,7 +76,7 @@
     {
       "title": "Software Development Engineer",
       "company": "Sample",
-      "date": "2017 \u2013 2020",
+      "date": "2017 – 2020",
       "highlights": [
         "Designed reliable services, improved delivery workflows, and helped engineers operate production systems. Designed reliable services, improved delivery workflows, and helped engineers operate.",
         "Designed reliable services, improved delivery workflows, and helped engineers operate production systems. Designed reliable services, improved delivery workflo.",
@@ -91,37 +91,60 @@
   ],
   "earlierExperiences": [
     {
-      "text": "Web Developer at Example Company 1, Example City \u00b7 2010 \u2013 2016"
+      "role": "Web Developer",
+      "date": "2010 – 2016",
+      "positions": [
+        {
+          "company": "Example Company 1",
+          "location": "Example City"
+        },
+        {
+          "company": "Example Company 2",
+          "location": "Example City"
+        },
+        {
+          "company": "Example Company 3",
+          "location": "Example City"
+        },
+        {
+          "company": "Example Company 4",
+          "location": "Example City"
+        },
+        {
+          "company": "Example Company 5",
+          "location": "Example City"
+        },
+        {
+          "company": "Example Company 6",
+          "location": "Example City"
+        },
+        {
+          "company": "Example Company 7",
+          "location": "Example City"
+        },
+        {
+          "company": "Example Company 8",
+          "location": "Example City"
+        },
+        {
+          "company": "Example Company 9",
+          "location": "Example City"
+        },
+        {
+          "company": "Example Company 10",
+          "location": "Example City"
+        }
+      ]
     },
     {
-      "text": "Web Developer at Example Company 2, Example City \u00b7 2010 \u2013 2016"
-    },
-    {
-      "text": "Web Developer at Example Company 3, Example City \u00b7 2010 \u2013 2016"
-    },
-    {
-      "text": "Web Developer at Example Company 4, Example City \u00b7 2010 \u2013 2016"
-    },
-    {
-      "text": "Web Developer at Example Company 5, Example City \u00b7 2010 \u2013 2016"
-    },
-    {
-      "text": "Web Developer at Example Company 6, Example City \u00b7 2010 \u2013 2016"
-    },
-    {
-      "text": "Web Developer at Example Company 7, Example City \u00b7 2010 \u2013 2016"
-    },
-    {
-      "text": "Web Developer at Example Company 8, Example City \u00b7 2010 \u2013 2016"
-    },
-    {
-      "text": "Web Developer at Example Company 9, Example City \u00b7 2010 \u2013 2016"
-    },
-    {
-      "text": "Web Developer at Example Company 10, Example City \u00b7 2010 \u2013 2016"
-    },
-    {
-      "text": "Web Developer at Example Company 11, Example City \u00b7 2010 \u2013 2016"
+      "role": "IT Manager",
+      "date": "2008 – 2010",
+      "positions": [
+        {
+          "company": "Example Company 11",
+          "location": "Example City"
+        }
+      ]
     }
   ],
   "education": [],

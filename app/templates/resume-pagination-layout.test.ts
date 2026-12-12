@@ -1,0 +1,202 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { buildResumeSchemaExample, parseResumeSchema } from './resumeSchema.ts';
+import { RESUME_PAGE } from './resumeGeometry.ts';
+import {
+  SECTION_HEADING_HEIGHT,
+  buildResumeExpertiseGroups,
+  buildResumePaginatedCards,
+  estimateCardHeight,
+  formatEarlierPosition,
+  resumeMainBudgets,
+  type ResumeSecondaryCard
+} from './resumeSecondaryLayout.ts';
+import { countResumeLines, measureResumeText, type ResumeFontFace } from './resumeTextMetrics.ts';
+
+const fixture = JSON.parse(readFileSync(new URL('../../public/resume-pagination-example.json', import.meta.url), 'utf8'));
+const load = (input: unknown) => {
+  const parsed = parseResumeSchema(input, {} as never);
+  assert.equal(parsed.ok, true, parsed.errors.join('\n'));
+  return parsed.value!;
+};
+
+// Line counts measured in Chrome from the live preview of the fixture (fonts loaded, 1 preview px = 1 PDF pt).
+const BROWSER_WRAPS: Array<{ text: string; fontSize: number; face: ResumeFontFace; width: number; lines: number }> = [
+  {
+    text: 'System Architecture • Distributed Systems • Performance Optimization • Observability • AI Integration • Real-Time Systems • Platform Engineering • Event-Driven Architecture',
+    fontSize: 7,
+    face: 'body',
+    width: 135,
+    lines: 5
+  },
+  { text: 'React • Next.js • TypeScript • Redux • Tailwind CSS • GraphQL • WebRTC • Webpack • Vite', fontSize: 7, face: 'body', width: 135, lines: 3 },
+  {
+    text: 'NestJS • Express • Django • Java • Kotlin • Python • Ruby • PHP • PostgreSQL • MySQL • DynamoDB • Redis • Docker • Nginx',
+    fontSize: 7,
+    face: 'body',
+    width: 135,
+    lines: 4
+  },
+  {
+    text: 'AWS CDK • Lambda • Lambda@Edge • CloudFront • CloudFront Functions • API Gateway • S3 • SQS • SNS • Cognito • AppSync • IoT Core • ECS • ECR • Fargate • GitHub Actions • Grafana • Prometheus',
+    fontSize: 7,
+    face: 'body',
+    width: 135,
+    lines: 5
+  },
+  { text: 'Figma API • Style Dictionary • Design Tokens • Lighthouse CI • Datadog RUM • CI/CD • Agile • Scrum', fontSize: 7, face: 'body', width: 134, lines: 3 },
+  { text: 'Designed reliable services, improved delivery workf. Coordinated the engineering team.', fontSize: 9.2, face: 'display', width: 332, lines: 2 },
+  {
+    text: 'Designed reliable services, improved delivery workflows, and helped engineers operate production systems. Designed reliable services, improved delivery workflows, and helped engineers operate production systems. Designed reliable services, improved.',
+    fontSize: 8.5,
+    face: 'body',
+    width: 341,
+    lines: 4
+  },
+  {
+    text: 'Designed reliable services, improved delivery workflows, and helped engineers operate production systems. Designed reliable services, improved deli.',
+    fontSize: 8.5,
+    face: 'body',
+    width: 341,
+    lines: 2
+  },
+  {
+    text: 'Designed reliable services, improved delivery workflows, and helped engineers operate production systems. Designed reliable services, improved delivery workflows, and helped engineers operate production systems. Designed reliable services, impr.',
+    fontSize: 8,
+    face: 'body',
+    width: 332,
+    lines: 3
+  },
+  {
+    text: 'Designed reliable services, improved delivery workflows, and helped engineers operate production systems. Designed reliable services, improved delivery workflows, and helped engineers operate production systems. Designed reliable services, improved delivery workflows, and helped engineers operate production systems. Designed reliable services, improved deliver.',
+    fontSize: 8,
+    face: 'body',
+    width: 135,
+    lines: 12
+  }
+];
+
+test('word wrap matches the browser and never under-counts lines', () => {
+  for (const sample of BROWSER_WRAPS) {
+    const estimated = countResumeLines(sample.text, sample.width, { fontSize: sample.fontSize, face: sample.face });
+    assert.equal(estimated, sample.lines, sample.text.slice(0, 40));
+  }
+  // Canvas widths with the packaged fonts. Summed glyph advances skip kerning, so they may run slightly wide, never narrow.
+  for (const [value, style, browser] of [
+    ['Web Developer at Example Company 1, Example City · 2010 – 2016', { fontSize: 8, face: 'body' }, 246.71],
+    ['Founder & Lead Engineer', { fontSize: 10, face: 'display' }, 114.3]
+  ] as const) {
+    const width = measureResumeText(value, style);
+    assert.ok(width >= browser - 0.1 && width <= browser * 1.02, `${value}: ${width} vs ${browser}`);
+  }
+  assert.equal(countResumeLines('', 100, { fontSize: 8, face: 'body' }), 0);
+});
+
+const mainUsage = (cards: ResumeSecondaryCard[], width: number) =>
+  cards.reduce((sum, card, index) => sum + (index === 0 || cards[index - 1].section !== card.section ? SECTION_HEADING_HEIGHT : 0) + estimateCardHeight(card, width), 0);
+
+test('every main-column page stays inside its budget once the page-1 header is accounted for', () => {
+  const props = load(fixture);
+  const plan = buildResumePaginatedCards(props);
+  const budgets = resumeMainBudgets(props);
+
+  // The page-1 header (name, title, five contact lines) leaves room for two experience cards, not three.
+  assert.ok(budgets.primary < RESUME_PAGE.height - RESUME_PAGE.top - RESUME_PAGE.primaryBottom - 60);
+  assert.equal(plan.primary.length, 2);
+  assert.ok(mainUsage(plan.primary, RESUME_PAGE.width - RESUME_PAGE.primarySidebarWidth - RESUME_PAGE.primaryLeft - RESUME_PAGE.primaryRight) <= budgets.primary);
+  for (const page of plan.secondary) {
+    assert.ok(mainUsage(page, RESUME_PAGE.width - RESUME_PAGE.secondarySidebarWidth - RESUME_PAGE.secondaryLeft - RESUME_PAGE.secondaryRight) <= budgets.secondary);
+  }
+
+  assert.equal(plan.secondary.length, 1, 'the fixture fits the two-page target');
+  const ids = [...plan.primary, ...plan.secondary.flat()].map((card) => card.id);
+  assert.equal(new Set(ids).size, ids.length, 'no card is rendered twice');
+  assert.equal(ids.length, props.experience.length + 1, 'every experience card and the earlier-experience group are placed');
+});
+
+test('expertise that does not fit the page-1 sidebar continues, in order, on the next sidebar', () => {
+  const props = load(fixture);
+  const plan = buildResumePaginatedCards(props);
+  const all = buildResumeExpertiseGroups(props);
+
+  assert.equal(plan.expertise.secondary.length, plan.secondary.length);
+  assert.ok(plan.expertise.primary.length > 0 && plan.expertise.primary.length < all.length);
+  assert.deepEqual([...plan.expertise.primary, ...plan.expertise.secondary.flat()], all);
+});
+
+test('sidebar overflow alone adds a continuation page with an empty main column', () => {
+  const props = load({ ...fixture, experience: fixture.experience.slice(0, 1), earlierExperiences: [] });
+  const plan = buildResumePaginatedCards(props);
+
+  assert.equal(plan.primary.length, 1);
+  assert.equal(plan.secondary.length, 1);
+  assert.deepEqual(plan.secondary[0], []);
+  assert.ok(plan.expertise.secondary[0].length > 0);
+});
+
+test('a short resume stays on one page', () => {
+  const props = load({ ...fixture, experience: fixture.experience.slice(0, 1), earlierExperiences: [], skillGroups: fixture.skillGroups.slice(0, 2) });
+  const plan = buildResumePaginatedCards(props);
+  assert.deepEqual(plan.secondary, []);
+  assert.deepEqual(plan.expertise.secondary, []);
+  assert.equal(plan.expertise.primary.length, 2);
+});
+
+test('earlier experience is grouped by role, keeping the authored order of roles and positions', () => {
+  const props = load(fixture);
+  const plan = buildResumePaginatedCards(props);
+  const earlier = [...plan.primary, ...plan.secondary.flat()].find((card) => card.type === 'earlier');
+  assert.ok(earlier?.type === 'earlier');
+  assert.deepEqual(
+    earlier.groups.map((group) => [group.role, group.date, group.positions.length]),
+    [
+      ['Web Developer', '2010 – 2016', 10],
+      ['IT Manager', '2008 – 2010', 1]
+    ]
+  );
+  assert.equal(earlier.groups[0].positions[0], 'Example Company 1, Example City');
+  assert.equal(formatEarlierPosition({ company: 'Example Co', location: '', date: 'Jan 2015 – Mar 2015' }), 'Example Co (Jan 2015 – Mar 2015)');
+
+  // Reordering in the JSON (or the editor) is reflected as-is.
+  const reordered = load({ ...fixture, earlierExperiences: [...fixture.earlierExperiences].reverse() });
+  const reorderedCard = [...buildResumePaginatedCards(reordered).primary, ...buildResumePaginatedCards(reordered).secondary.flat()].find(
+    (card) => card.type === 'earlier'
+  );
+  assert.ok(reorderedCard?.type === 'earlier');
+  assert.deepEqual(
+    reorderedCard.groups.map((group) => group.role),
+    ['IT Manager', 'Web Developer']
+  );
+});
+
+test('schema 2.1.0 validates earlier roles and positions; 2.0.0 text entries still load', () => {
+  const missingRole = parseResumeSchema({ ...fixture, earlierExperiences: [{ positions: [{ company: 'Example Co' }] }] }, {} as never);
+  assert.equal(missingRole.ok, false);
+  assert.ok(missingRole.errors.some((error) => error.includes('earlierExperiences[0].role')));
+
+  const badPositions = parseResumeSchema({ ...fixture, earlierExperiences: [{ role: 'Developer', positions: 'Example Co' }] }, {} as never);
+  assert.equal(badPositions.ok, false);
+
+  const legacy = load({ ...fixture, schemaVersion: '2.0.0', earlierExperiences: [{ text: 'Web Developer at Example Co · 2010' }, 'Analyst at Example Org'] });
+  assert.deepEqual(
+    legacy.earlierExperiences.map((group) => [group.role, group.positions.length]),
+    [
+      ['Web Developer at Example Co · 2010', 0],
+      ['Analyst at Example Org', 0]
+    ]
+  );
+
+  const legacyShapeOnNewVersion = parseResumeSchema({ ...fixture, earlierExperiences: [{ text: 'Web Developer at Example Co' }] }, {} as never);
+  assert.equal(legacyShapeOnNewVersion.ok, false, '2.1.0 files must use role groups');
+  assert.equal(parseResumeSchema({ ...fixture, schemaVersion: '1.0.0' }, {} as never).ok, false);
+});
+
+test('the downloadable JSON template round-trips earlier role groups', () => {
+  const props = load(fixture);
+  const exported = JSON.parse(JSON.stringify(buildResumeSchemaExample(props)));
+  assert.equal(exported.schemaVersion, '2.1.0');
+  const strip = (groups: typeof props.earlierExperiences) =>
+    groups.map(({ role, date, positions }) => ({ role, date, positions: positions.map(({ company, location, date: when }) => ({ company, location, date: when })) }));
+  assert.deepEqual(strip(load(exported).earlierExperiences), strip(props.earlierExperiences));
+});

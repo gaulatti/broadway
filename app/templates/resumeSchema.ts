@@ -1,6 +1,8 @@
 import type { ResumeLetterProps } from './TemplateResumeLetterP1';
 
-export const RESUME_SCHEMA_VERSION = '2.0.0' as const;
+export const RESUME_SCHEMA_VERSION = '2.1.0' as const;
+/** 2.0.0 stored earlier experience as free text; each text entry loads as a role with no positions. */
+export const RESUME_LEGACY_SCHEMA_VERSIONS = ['2.0.0'] as const;
 export const RESUME_TEMPLATE_ID = 'resume_letter' as const;
 
 export interface ResumeTemplateSchema {
@@ -39,12 +41,15 @@ export interface ResumeTemplateSchema {
       impact?: string;
     };
   }>;
-  earlierExperiences?: Array<
-    | string
-    | {
-        text?: string;
-      }
-  >;
+  earlierExperiences?: Array<{
+    role: string;
+    date?: string;
+    positions?: Array<{
+      company: string;
+      location?: string;
+      date?: string;
+    }>;
+  }>;
   education?: Array<{
     degree?: string;
     school?: string;
@@ -125,8 +130,14 @@ export const buildResumeSchemaExample = (props: ResumeLetterProps): ResumeTempla
         }
       : undefined
   })),
-  earlierExperiences: (props.earlierExperiences || []).map((item) => ({
-    text: item.text || ''
+  earlierExperiences: (props.earlierExperiences || []).map((group) => ({
+    role: group.role,
+    date: group.date || '',
+    positions: (group.positions || []).map((position) => ({
+      company: position.company,
+      location: position.location || '',
+      date: position.date || ''
+    }))
   })),
   education: (props.education || []).map((entry) => ({
     degree: entry.degree,
@@ -149,8 +160,9 @@ export const parseResumeSchema = (input: unknown, base: ResumeLetterProps): Resu
   const schemaVersion = ensureString(input.schemaVersion, 'schemaVersion', errors);
   const templateId = ensureString(input.templateId, 'templateId', errors);
 
-  if (schemaVersion !== RESUME_SCHEMA_VERSION) {
-    errors.push(`schemaVersion must be "${RESUME_SCHEMA_VERSION}".`);
+  const isLegacy = (RESUME_LEGACY_SCHEMA_VERSIONS as readonly string[]).includes(schemaVersion);
+  if (schemaVersion !== RESUME_SCHEMA_VERSION && !isLegacy) {
+    errors.push(`schemaVersion must be "${RESUME_SCHEMA_VERSION}" (or legacy ${RESUME_LEGACY_SCHEMA_VERSIONS.map((v) => `"${v}"`).join(', ')}).`);
   }
   if (templateId !== RESUME_TEMPLATE_ID) {
     errors.push(`templateId must be "${RESUME_TEMPLATE_ID}".`);
@@ -283,35 +295,57 @@ export const parseResumeSchema = (input: unknown, base: ResumeLetterProps): Resu
   const earlierExperiences = input.earlierExperiences;
   const legacyEarlierExperience = input.earlierExperience;
   const normalizedEarlierExperiences: ResumeLetterProps['earlierExperiences'] = [];
+  const legacyEarlierGroup = (text: string) => ({ id: uid('earlier'), role: text, date: '', positions: [] });
   if (earlierExperiences !== undefined && earlierExperiences !== null) {
     if (!Array.isArray(earlierExperiences)) {
       errors.push('earlierExperiences must be an array when provided.');
+    } else if (isLegacy) {
+      earlierExperiences.forEach((entry, index) => {
+        const text = typeof entry === 'string' ? entry.trim() : isRecord(entry) ? ensureString(entry.text, `earlierExperiences[${index}].text`, errors, false) : null;
+        if (text === null) {
+          errors.push(`earlierExperiences[${index}] must be a string or object.`);
+        } else if (text) {
+          normalizedEarlierExperiences.push(legacyEarlierGroup(text));
+        }
+      });
     } else {
       earlierExperiences.forEach((entry, index) => {
-        if (typeof entry === 'string') {
-          normalizedEarlierExperiences.push({
-            id: uid('earlier'),
-            text: entry.trim()
-          });
+        const path = `earlierExperiences[${index}]`;
+        if (!isRecord(entry)) {
+          errors.push(`${path} must be an object with a role and positions.`);
           return;
         }
-        if (!isRecord(entry)) {
-          errors.push(`earlierExperiences[${index}] must be a string or object.`);
+        const positions = entry.positions;
+        if (positions !== undefined && positions !== null && !Array.isArray(positions)) {
+          errors.push(`${path}.positions must be an array when provided.`);
           return;
         }
         normalizedEarlierExperiences.push({
           id: uid('earlier'),
-          text: ensureString(entry.text, `earlierExperiences[${index}].text`, errors, false)
+          role: ensureString(entry.role, `${path}.role`, errors),
+          date: ensureString(entry.date, `${path}.date`, errors, false),
+          positions: ((positions as unknown[] | undefined) || []).flatMap((position, positionIndex) => {
+            const positionPath = `${path}.positions[${positionIndex}]`;
+            if (!isRecord(position)) {
+              errors.push(`${positionPath} must be an object.`);
+              return [];
+            }
+            return [
+              {
+                id: uid('earlier-position'),
+                company: ensureString(position.company, `${positionPath}.company`, errors),
+                location: ensureString(position.location, `${positionPath}.location`, errors, false),
+                date: ensureString(position.date, `${positionPath}.date`, errors, false)
+              }
+            ];
+          })
         });
       });
     }
   } else if (legacyEarlierExperience !== undefined) {
     const text = ensureString(legacyEarlierExperience, 'earlierExperience', errors, false);
     if (text) {
-      normalizedEarlierExperiences.push({
-        id: uid('earlier'),
-        text
-      });
+      normalizedEarlierExperiences.push(legacyEarlierGroup(text));
     }
   }
 

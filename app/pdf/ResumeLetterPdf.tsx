@@ -20,7 +20,14 @@
 import React from 'react';
 import { Document, Page, View, Text, Link, StyleSheet, Font, Svg, Rect, Defs, LinearGradient, Stop, Path } from '@react-pdf/renderer';
 import type { ResumeLetterProps } from '../templates/TemplateResumeLetterP1';
-import { buildResumePaginatedCards } from '../templates/resumeSecondaryLayout';
+import {
+  buildResumePaginatedCards,
+  EARLIER_GROUP_GAP,
+  EARLIER_POSITION_SEPARATOR,
+  EARLIER_POSITIONS_LINE_HEIGHT,
+  type ResumeExpertiseGroup,
+  type ResumeSecondaryCard
+} from '../templates/resumeSecondaryLayout';
 import { RESUME_PAGE, RESUME_TYPE, RESUME_CARD } from '../templates/resumeGeometry';
 import { assertResumePdfLayoutFits } from './resumePdfLayout';
 import encodeSans500 from '@fontsource/encode-sans/files/encode-sans-latin-500-normal.woff?url';
@@ -189,7 +196,7 @@ const S = StyleSheet.create({
     paddingTop: 28 + CONTENT_SAFE_INSET,
     paddingRight: RESUME_PAGE.primaryRight,
     paddingBottom: RESUME_PAGE.primaryBottom,
-    paddingLeft: 20,
+    paddingLeft: RESUME_PAGE.primaryLeft,
     flexDirection: 'column'
   },
   mainHeaderRow: {
@@ -473,7 +480,7 @@ const S = StyleSheet.create({
     flex: 1,
     paddingTop: 28 + CONTENT_SAFE_INSET,
     paddingBottom: RESUME_PAGE.secondaryBottom,
-    paddingLeft: 22,
+    paddingLeft: RESUME_PAGE.secondaryLeft,
     paddingRight: 24 + CONTENT_SAFE_INSET,
     flexDirection: 'column'
   },
@@ -737,26 +744,76 @@ const ExpEntry = ({ role, company, date, highlights, subSpotlight }: ExpEntryPro
 
 // ─── Document ────────────────────────────────────────────────────────────────
 
+const PdfEarlierExperience = ({ card }: { card: Extract<ResumeSecondaryCard, { type: 'earlier' }> }) => (
+  <SnapshotCard frameless>
+    {card.groups.map((group, groupIndex) => (
+      <View key={group.id} style={{ marginTop: groupIndex > 0 ? EARLIER_GROUP_GAP : 0 }} wrap={false}>
+        <Text style={{ fontFamily: 'Encode Sans', fontWeight: 500, fontSize: 8.5, color: C.DEEP_SEA }}>
+          {group.role}
+          {group.date ? <Text style={{ color: C.SECONDARY, fontWeight: 400 }}>{` · ${group.date}`}</Text> : null}
+        </Text>
+        {group.positions.length > 0 && (
+          <Text style={[S.snapshotSkillText, { marginTop: 2, lineHeight: EARLIER_POSITIONS_LINE_HEIGHT }]}>
+            {group.positions.map((position, index) => (
+              <React.Fragment key={`${group.id}-${index}`}>
+                {index > 0 && <Text style={{ color: C.DESERT }}>{EARLIER_POSITION_SEPARATOR}</Text>}
+                {position}
+              </React.Fragment>
+            ))}
+          </Text>
+        )}
+      </View>
+    ))}
+  </SnapshotCard>
+);
+
+const PdfSidebarExpertise = ({ groups }: { groups: ResumeExpertiseGroup[] }) =>
+  groups.length === 0 ? null : (
+    <View style={S.sidebarMetaBlock}>
+      <Text style={S.sidebarMetaLabel}>Expertise</Text>
+      {groups.map((group) => (
+        <View key={`sidebar-expertise-${group.id}`} style={{ marginBottom: 7 }}>
+          <Text
+            style={{
+              fontFamily: 'Encode Sans',
+              fontWeight: 500,
+              fontSize: 7.5,
+              color: C.DEEP_SEA,
+              letterSpacing: 0.2,
+              marginBottom: 3
+            }}
+          >
+            {group.title}
+          </Text>
+          <Text
+            style={{
+              fontFamily: 'Libre Franklin',
+              fontWeight: 400,
+              fontSize: 7,
+              color: C.TEXT,
+              lineHeight: 1.35
+            }}
+          >
+            {group.text}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+
 export type ResumeLetterPdfProps = ResumeLetterProps;
 
 export const ResumeLetterPdf: React.FC<ResumeLetterPdfProps> = (props) => {
   const clean = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
-  const { name, title, email, phone, location, contactLinks, languages, introStatement, skillGroups, education } = props;
+  const { name, title, email, phone, location, contactLinks, languages, introStatement, education } = props;
   const links = (contactLinks || []).map((item) => clean(item)).filter(Boolean);
   const languageItems = (languages || []).filter((item) => item && (clean(item.language) || clean(item.proficiency)));
   const educationItems = (education || []).filter((item) => item && (clean(item.degree) || clean(item.school) || clean(item.date)));
-  const expertiseGroups = (skillGroups || [])
-    .filter((group) => Boolean(group))
-    .map((group, index) => ({
-      id: group.id || `skills-group-${index}`,
-      title: clean(group.title) || 'Skills',
-      text: (group.items || [])
-        .map((item) => clean(item))
-        .filter(Boolean)
-        .join(' • ')
-    }))
-    .filter((group) => group.title || group.text);
-  const { primary: primaryCards, secondary: secondaryPages } = buildResumePaginatedCards(props);
+  const {
+    primary: primaryCards,
+    secondary: secondaryPages,
+    expertise: { primary: expertiseGroups, secondary: secondaryExpertise }
+  } = buildResumePaginatedCards(props);
 
   return (
     <Document
@@ -824,38 +881,7 @@ export const ResumeLetterPdf: React.FC<ResumeLetterPdfProps> = (props) => {
             </View>
           )}
 
-          {expertiseGroups.length > 0 && (
-            <View style={S.sidebarMetaBlock}>
-              <Text style={S.sidebarMetaLabel}>Expertise</Text>
-              {expertiseGroups.map((group) => (
-                <View key={`sidebar-expertise-${group.id}`} style={{ marginBottom: 7 }}>
-                  <Text
-                    style={{
-                      fontFamily: 'Encode Sans',
-                      fontWeight: 500,
-                      fontSize: 7.5,
-                      color: C.DEEP_SEA,
-                      letterSpacing: 0.2,
-                      marginBottom: 3
-                    }}
-                  >
-                    {group.title}
-                  </Text>
-                  <Text
-                    style={{
-                      fontFamily: 'Libre Franklin',
-                      fontWeight: 400,
-                      fontSize: 7,
-                      color: C.TEXT,
-                      lineHeight: 1.35
-                    }}
-                  >
-                    {group.text}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          )}
+          <PdfSidebarExpertise groups={expertiseGroups} />
 
           {languageItems.length > 0 && (
             <View style={S.sidebarMetaBlock}>
@@ -922,16 +948,7 @@ export const ResumeLetterPdf: React.FC<ResumeLetterPdfProps> = (props) => {
                     {card.impact && <Text style={S.snapshotImpact}>{card.impact}</Text>}
                   </SnapshotCard>
                 )}
-                {card.type === 'earlier' && (
-                  <SnapshotCard frameless>
-                    {card.items.map((item, itemIndex) => (
-                      <View key={`${card.id}-primary-earlier-${itemIndex}`} style={S.snapshotSkillRow}>
-                        <View style={S.snapshotSkillDot} />
-                        <Text style={S.snapshotSkillText}>{item}</Text>
-                      </View>
-                    ))}
-                  </SnapshotCard>
-                )}
+                {card.type === 'earlier' && <PdfEarlierExperience card={card} />}
               </React.Fragment>
             );
           })}
@@ -964,6 +981,8 @@ export const ResumeLetterPdf: React.FC<ResumeLetterPdfProps> = (props) => {
             <Text style={S.page2Name}>{name}</Text>
             <Text style={S.page2Continued}>Continued</Text>
 
+            <PdfSidebarExpertise groups={secondaryExpertise[pageIndex] || []} />
+
             <View style={S.page2AsideSpacer} />
             <View style={S.page2AsideLogo}>
               <BrandLogoMark />
@@ -993,16 +1012,7 @@ export const ResumeLetterPdf: React.FC<ResumeLetterPdfProps> = (props) => {
                       {card.impact && <Text style={S.snapshotImpact}>{card.impact}</Text>}
                     </SnapshotCard>
                   )}
-                  {card.type === 'earlier' && (
-                    <SnapshotCard frameless>
-                      {card.items.map((item, itemIndex) => (
-                        <View key={`${card.id}-secondary-earlier-${itemIndex}`} style={S.snapshotSkillRow}>
-                          <View style={S.snapshotSkillDot} />
-                          <Text style={S.snapshotSkillText}>{item}</Text>
-                        </View>
-                      ))}
-                    </SnapshotCard>
-                  )}
+                  {card.type === 'earlier' && <PdfEarlierExperience card={card} />}
                 </React.Fragment>
               );
             })}

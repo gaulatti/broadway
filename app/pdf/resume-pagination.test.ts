@@ -46,11 +46,17 @@ function text(node: any): string {
   return node.type === 'TEXT_INSTANCE' ? node.value : (node.children || []).map(text).join(' ');
 }
 
-test('JSON import exports two complete Letter pages without a blank overflow page', async () => {
+test('JSON import exports complete Letter pages that follow the pagination plan', async () => {
   const { layout, props, bytes } = await render();
   const plan = buildResumePaginatedCards(props);
-  assert.equal(plan.primary.length, 3);
+  // The page-1 header leaves room for two experience cards; the rest and the
+  // grouped Earlier Experience follow on page 2, keeping the resume to two pages.
+  assert.equal(plan.primary.length, 2);
   assert.equal(plan.secondary.length, 1);
+  assert.deepEqual(
+    plan.secondary[0].map((card) => card.type),
+    ['experience', 'experience', 'earlier']
+  );
   assert.equal(layout.children.length, 2);
   assert.equal((bytes.toString('latin1').match(/\/Type \/Page\b/g) || []).length, 2);
   for (const [index, page] of layout.children.entries()) {
@@ -64,7 +70,10 @@ test('JSON import exports two complete Letter pages without a blank overflow pag
       assert.ok(output.includes(value), 'all experience text reaches the PDF');
     }
   }
-  for (const item of props.earlierExperiences) assert.ok(output.includes(item.text));
+  for (const group of props.earlierExperiences) {
+    assert.ok(output.includes(group.role) && output.includes(group.date), 'each earlier role and its dates reach the PDF');
+    for (const position of group.positions) assert.ok(output.includes(`${position.company}, ${position.location}`));
+  }
   for (const group of props.skillGroups) assert.ok(output.includes(group.items.join(' • ')));
   assertResumePdfLayoutFits(layout, 2);
 });
@@ -83,4 +92,19 @@ test('additional experience remains paginated with matching visible page numbers
   assert.equal(layout.children.length, plan.secondary.length + 1);
   assert.ok(layout.children.length > 2);
   for (const [index, page] of layout.children.entries()) assert.match(text(page), new RegExp(`Page\\s+${index + 1}`));
+});
+
+test('expertise that overflows the page-1 sidebar is exported on the continuation sidebar', async () => {
+  const input = { ...fixture, experience: fixture.experience.slice(0, 1), earlierExperiences: [] };
+  const { layout, props } = await render(input);
+  const plan = buildResumePaginatedCards(props);
+  assert.equal(layout.children.length, 2);
+  const [page1, page2] = layout.children.map(text);
+  for (const group of plan.expertise.primary) assert.ok(page1.includes(group.text));
+  assert.ok(plan.expertise.secondary[0].length > 0);
+  for (const group of plan.expertise.secondary[0]) {
+    assert.ok(page2.includes(group.title) && page2.includes(group.text), 'continued group reaches page 2');
+    assert.ok(!page1.includes(group.text), 'continued group is not duplicated on page 1');
+  }
+  assertResumePdfLayoutFits(layout, 2);
 });

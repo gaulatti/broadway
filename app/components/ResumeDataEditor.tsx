@@ -5,6 +5,7 @@ import { Textarea } from '@gaulatti/bleecker/components/textarea';
 import type {
   ResumeEducationItem,
   ResumeEarlierExperienceItem,
+  ResumeEarlierPositionItem,
   ResumeExperienceItem,
   ResumeLanguageItem,
   ResumeSkillGroup,
@@ -434,41 +435,97 @@ interface EarlierExperienceEditorProps {
 export const ResumeEarlierExperienceEditor: React.FC<EarlierExperienceEditorProps> = ({ value, onChange }) => {
   const items = value || [];
 
-  const addItem = () =>
-    onChange([
-      ...items,
-      {
-        id: uid('earlier'),
-        text: ''
-      }
-    ]);
-
+  const addItem = () => onChange([...items, { id: uid('earlier'), role: '', date: '', positions: [] }]);
   const update = (id: string, patch: Partial<ResumeEarlierExperienceItem>) => onChange(items.map((item) => (item.id === id ? { ...item, ...patch } : item)));
   const remove = (id: string) => onChange(items.filter((item) => item.id !== id));
+  const setPositions = (id: string, positions: ResumeEarlierPositionItem[]) => update(id, { positions });
 
   return (
-    <SectionFrame title='Earlier Experience' onAdd={addItem} addLabel='Add Earlier Item'>
+    <SectionFrame title='Earlier Experience' onAdd={addItem} addLabel='Add Role'>
       {items.length === 0 && <p className='text-xs text-text-secondary italic'>No earlier experience entries yet.</p>}
       <div className='space-y-3'>
-        {items.map((item, index) => (
-          <div key={item.id} className='rounded-lg border border-sand/40 bg-white dark:bg-sand/30 p-3 space-y-2'>
-            <Textarea
-              value={item.text}
-              onChange={(e) => update(item.id, { text: e.target.value })}
-              rows={2}
-              aria-label='Earlier experience description'
-              placeholder='Earlier experience'
-              className='w-full px-3 py-2 text-sm border border-sand/40 rounded-md bg-white dark:bg-sand'
-            />
-            <RowActions
-              canMoveUp={index > 0}
-              canMoveDown={index < items.length - 1}
-              onUp={() => onChange(move(items, index, index - 1))}
-              onDown={() => onChange(move(items, index, index + 1))}
-              onDelete={() => remove(item.id)}
-            />
-          </div>
-        ))}
+        {items.map((item, index) => {
+          const positions = item.positions || [];
+          const updatePosition = (positionId: string, patch: Partial<ResumeEarlierPositionItem>) =>
+            setPositions(
+              item.id,
+              positions.map((position) => (position.id === positionId ? { ...position, ...patch } : position))
+            );
+          return (
+            <div key={item.id} className='rounded-lg border border-sand/40 bg-white dark:bg-sand/30 p-3 space-y-2'>
+              <div className='flex gap-2'>
+                <Input
+                  type='text'
+                  value={item.role}
+                  onChange={(e) => update(item.id, { role: e.target.value })}
+                  aria-label='Earlier role'
+                  placeholder='Role (e.g. Lead Web Developer)'
+                  className='flex-1 px-3 py-2 text-sm border border-sand/40 rounded-md bg-white dark:bg-sand'
+                />
+                <Input
+                  type='text'
+                  value={item.date}
+                  onChange={(e) => update(item.id, { date: e.target.value })}
+                  aria-label='Earlier role dates'
+                  placeholder='Dates (optional)'
+                  className='w-36 px-3 py-2 text-sm border border-sand/40 rounded-md bg-white dark:bg-sand'
+                />
+              </div>
+              <div className='space-y-2 pl-3 border-l border-sand/40'>
+                {positions.map((position, positionIndex) => (
+                  <div key={position.id} className='space-y-1'>
+                    <div className='flex gap-2'>
+                      <Input
+                        type='text'
+                        value={position.company}
+                        onChange={(e) => updatePosition(position.id, { company: e.target.value })}
+                        aria-label={`Position ${positionIndex + 1} company`}
+                        placeholder='Company'
+                        className='flex-1 px-3 py-2 text-sm border border-sand/40 rounded-md bg-white dark:bg-sand'
+                      />
+                      <Input
+                        type='text'
+                        value={position.location}
+                        onChange={(e) => updatePosition(position.id, { location: e.target.value })}
+                        aria-label={`Position ${positionIndex + 1} location`}
+                        placeholder='Location (optional)'
+                        className='flex-1 px-3 py-2 text-sm border border-sand/40 rounded-md bg-white dark:bg-sand'
+                      />
+                      <Input
+                        type='text'
+                        value={position.date}
+                        onChange={(e) => updatePosition(position.id, { date: e.target.value })}
+                        aria-label={`Position ${positionIndex + 1} dates`}
+                        placeholder='Dates (optional)'
+                        className='w-32 px-3 py-2 text-sm border border-sand/40 rounded-md bg-white dark:bg-sand'
+                      />
+                    </div>
+                    <RowActions
+                      canMoveUp={positionIndex > 0}
+                      canMoveDown={positionIndex < positions.length - 1}
+                      onUp={() => setPositions(item.id, move(positions, positionIndex, positionIndex - 1))}
+                      onDown={() => setPositions(item.id, move(positions, positionIndex, positionIndex + 1))}
+                      onDelete={() => setPositions(item.id, positions.filter((entry) => entry.id !== position.id))}
+                    />
+                  </div>
+                ))}
+                <Button
+                  onClick={() => setPositions(item.id, [...positions, { id: uid('earlier-position'), company: '', location: '', date: '' }])}
+                  className='text-xs px-2 py-1 rounded border border-sand/50 hover:border-sea transition-colors'
+                >
+                  Add Position
+                </Button>
+              </div>
+              <RowActions
+                canMoveUp={index > 0}
+                canMoveDown={index < items.length - 1}
+                onUp={() => onChange(move(items, index, index - 1))}
+                onDown={() => onChange(move(items, index, index + 1))}
+                onDelete={() => remove(item.id)}
+              />
+            </div>
+          );
+        })}
       </div>
     </SectionFrame>
   );

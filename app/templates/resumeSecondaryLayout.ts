@@ -44,7 +44,7 @@ export type ResumeSecondaryCard =
       groups: ResumeEarlierGroup[];
     };
 
-/** An earlier role with its positions already formatted for display (see formatEarlierPosition). */
+/** An earlier role with its positions already formatted for display (see formatEarlierPositions). */
 export interface ResumeEarlierGroup {
   id: string;
   role: string;
@@ -183,8 +183,46 @@ export const EARLIER_GROUP_GAP = 5;
 
 export const formatEarlierRole = (group: Pick<ResumeEarlierGroup, 'role' | 'date'>) => (group.date ? `${group.role} · ${group.date}` : group.role);
 
-export const formatEarlierPosition = (position: { company: string; location?: string; date?: string }) =>
-  `${clean(position.company)}${clean(position.location) ? `, ${clean(position.location)}` : ''}${clean(position.date) ? ` (${clean(position.date)})` : ''}`;
+type EarlierPositionInput = { company: string; location?: string; date?: string };
+
+/** "Company (Location · dates)"; the parentheses are left out when there is neither. */
+export const formatEarlierPosition = (position: EarlierPositionInput) => {
+  const detail = [clean(position.location), clean(position.date)].filter(Boolean).join(' · ');
+  return detail ? `${clean(position.company)} (${detail})` : clean(position.company);
+};
+
+/** "A, B and C" */
+const joinCompanies = (companies: string[]) =>
+  companies.length < 2 ? companies.join('') : `${companies.slice(0, -1).join(', ')} and ${companies[companies.length - 1]}`;
+
+/**
+ * Formats a role's positions in their authored order. Consecutive positions
+ * that share a location and have no dates of their own print as one entry,
+ * the location written once: "CyberCenter, Cumplo and LINETS (Santiago, Chile)".
+ * Positions with dates never merge, so each date stays with its company.
+ */
+export const formatEarlierPositions = (positions: EarlierPositionInput[]): string[] => {
+  const entries: string[] = [];
+  let run: EarlierPositionInput[] = [];
+  const flush = () => {
+    if (run.length > 1) entries.push(`${joinCompanies(run.map((position) => clean(position.company)))} (${clean(run[0].location)})`);
+    else if (run.length === 1) entries.push(formatEarlierPosition(run[0]));
+    run = [];
+  };
+  for (const position of positions) {
+    const location = clean(position.location);
+    const mergeable = Boolean(location) && !clean(position.date);
+    if (!mergeable) {
+      flush();
+      entries.push(formatEarlierPosition(position));
+    } else {
+      if (run.length > 0 && clean(run[0].location) !== location) flush();
+      run.push(position);
+    }
+  }
+  flush();
+  return entries;
+};
 
 const estimateEarlierGroupHeight = (group: ResumeEarlierGroup, width: number) =>
   lines(formatEarlierRole(group), width, T.earlierRole) * 8.5 * NORMAL_LINE_HEIGHT +
@@ -284,7 +322,7 @@ export const buildResumeSecondaryCards = (props: ResumeLetterProps): ResumeSecon
       id: group.id,
       role: clean(group.role),
       date: clean(group.date),
-      positions: (group.positions || []).filter((position) => position && clean(position.company)).map(formatEarlierPosition)
+      positions: formatEarlierPositions((group.positions || []).filter((position) => position && clean(position.company)))
     }));
 
   return [

@@ -9,6 +9,7 @@ import {
   buildResumePaginatedCards,
   estimateCardHeight,
   formatEarlierPosition,
+  formatEarlierPositions,
   resumeMainBudgets,
   type ResumeSecondaryCard
 } from './resumeSecondaryLayout.ts';
@@ -151,12 +152,15 @@ test('earlier experience is grouped by role, keeping the authored order of roles
   assert.deepEqual(
     earlier.groups.map((group) => [group.role, group.date, group.positions.length]),
     [
-      ['Web Developer', '2010 – 2016', 10],
+      ['Web Developer', '2010 – 2016', 1], // ten positions, one location: one entry
       ['IT Manager', '2008 – 2010', 1]
     ]
   );
-  assert.equal(earlier.groups[0].positions[0], 'Example Company 1, Example City');
-  assert.equal(formatEarlierPosition({ company: 'Example Co', location: '', date: 'Jan 2015 – Mar 2015' }), 'Example Co (Jan 2015 – Mar 2015)');
+  // The ten Example City positions are consecutive, so they print as one entry.
+  assert.deepEqual(earlier.groups[0].positions, [
+    `${Array.from({ length: 9 }, (_, i) => `Example Company ${i + 1}`).join(', ')} and Example Company 10 (Example City)`
+  ]);
+  assert.deepEqual(earlier.groups[1].positions, ['Example Company 11 (Example City)']);
 
   // Reordering in the JSON (or the editor) is reflected as-is.
   const reordered = load({ ...fixture, earlierExperiences: [...fixture.earlierExperiences].reverse() });
@@ -168,6 +172,23 @@ test('earlier experience is grouped by role, keeping the authored order of roles
     reorderedCard.groups.map((group) => group.role),
     ['IT Manager', 'Web Developer']
   );
+});
+
+test('consecutive earlier positions in one location are listed once, in authored order', () => {
+  const at = (company: string, location = '', date = '') => ({ company, location, date });
+  assert.deepEqual(
+    formatEarlierPositions([at('Alpha', 'North City'), at('Beta', 'East Town'), at('Gamma', 'East Town'), at('Delta', 'East Town'), at('Epsilon', 'North City')]),
+    ['Alpha (North City)', 'Beta, Gamma and Delta (East Town)', 'Epsilon (North City)'],
+    'only adjacent positions merge; the authored order is kept'
+  );
+  assert.deepEqual(formatEarlierPositions([at('Alpha', 'East Town'), at('Beta', 'East Town')]), ['Alpha and Beta (East Town)']);
+  assert.deepEqual(
+    formatEarlierPositions([at('Alpha', 'East Town'), at('Beta', 'East Town', 'Jan 2015 – Mar 2015'), at('Gamma', 'East Town')]),
+    ['Alpha (East Town)', 'Beta (East Town · Jan 2015 – Mar 2015)', 'Gamma (East Town)'],
+    'a dated position keeps its own entry so its dates stay with it'
+  );
+  assert.deepEqual(formatEarlierPositions([at('Alpha'), at('Beta')]), ['Alpha', 'Beta'], 'positions without a location never merge');
+  assert.equal(formatEarlierPosition(at('Example Co', '', 'Jan 2015 – Mar 2015')), 'Example Co (Jan 2015 – Mar 2015)');
 });
 
 test('schema 2.1.0 validates earlier roles and positions; 2.0.0 text entries still load', () => {

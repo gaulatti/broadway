@@ -72,7 +72,7 @@ test('JSON import exports complete Letter pages that follow the pagination plan'
   }
   for (const group of props.earlierExperiences) {
     assert.ok(output.includes(group.role) && output.includes(group.date), 'each earlier role and its dates reach the PDF');
-    for (const position of group.positions) assert.ok(output.includes(`${position.company}, ${position.location}`));
+    for (const position of group.positions) assert.ok(output.includes(position.company) && output.includes(`(${position.location})`));
   }
   for (const group of props.skillGroups) assert.ok(output.includes(group.items.join(' • ')));
   assertResumePdfLayoutFits(layout, 2);

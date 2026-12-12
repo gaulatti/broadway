@@ -165,7 +165,6 @@ export default function Generate() {
     } catch (error) {
       console.error('Vector PDF export failed:', error);
       alert('PDF export failed. Check console for details.');
-      throw error;
     } finally {
       setIsExporting(false);
     }

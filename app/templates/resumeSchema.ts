@@ -55,6 +55,16 @@ export interface ResumeTemplateSchema {
     school?: string;
     date?: string;
   }>;
+  staffArchetype?: {
+    primary: string;
+    secondary?: string;
+    archetypes: Array<{
+      id: string;
+      label: string;
+      demonstrated: number;
+      affinity: number;
+    }>;
+  };
   skillGroups?: Array<{
     title?: string;
     items: string[];
@@ -144,11 +154,64 @@ export const buildResumeSchemaExample = (props: ResumeLetterProps): ResumeTempla
     school: entry.school,
     date: entry.date
   })),
+  ...(props.staffArchetype
+    ? {
+        staffArchetype: {
+          primary: props.staffArchetype.primary,
+          secondary: props.staffArchetype.secondary,
+          archetypes: props.staffArchetype.archetypes.map(({ id, label, demonstrated, affinity }) => ({ id, label, demonstrated, affinity }))
+        }
+      }
+    : {}),
   skillGroups: (props.skillGroups || []).map((group) => ({
     title: group.title,
     items: group.items || []
   }))
 });
+
+/** The archetype chart has four corners, so a staff archetype lists exactly four archetypes. */
+export const STAFF_ARCHETYPE_COUNT = 4;
+export const STAFF_ARCHETYPE_SCORE_MAX = 5;
+
+const parseStaffArchetype = (value: unknown, errors: string[]): ResumeLetterProps['staffArchetype'] => {
+  if (value === undefined || value === null) return null;
+  if (!isRecord(value)) {
+    errors.push('staffArchetype must be an object when provided.');
+    return null;
+  }
+  const list = value.archetypes;
+  if (!Array.isArray(list) || list.length !== STAFF_ARCHETYPE_COUNT) {
+    errors.push(`staffArchetype.archetypes must list exactly ${STAFF_ARCHETYPE_COUNT} archetypes.`);
+    return null;
+  }
+  const score = (raw: unknown, path: string) => {
+    if (typeof raw !== 'number' || !Number.isFinite(raw) || raw < 0 || raw > STAFF_ARCHETYPE_SCORE_MAX) {
+      errors.push(`${path} must be a number from 0 to ${STAFF_ARCHETYPE_SCORE_MAX}.`);
+      return 0;
+    }
+    return raw;
+  };
+  const archetypes = list.map((entry, index) => {
+    const path = `staffArchetype.archetypes[${index}]`;
+    if (!isRecord(entry)) {
+      errors.push(`${path} must be an object.`);
+      return { id: '', label: '', demonstrated: 0, affinity: 0 };
+    }
+    const id = ensureString(entry.id, `${path}.id`, errors);
+    const label = ensureString(entry.label, `${path}.label`, errors);
+    if (typeof entry.id === 'string' && !id) errors.push(`${path}.id must not be empty.`);
+    if (typeof entry.label === 'string' && !label) errors.push(`${path}.label must not be empty.`);
+    return { id, label, demonstrated: score(entry.demonstrated, `${path}.demonstrated`), affinity: score(entry.affinity, `${path}.affinity`) };
+  });
+  const ids = archetypes.map((entry) => entry.id);
+  if (new Set(ids).size !== ids.length) errors.push('staffArchetype.archetypes ids must be unique.');
+  const primary = ensureString(value.primary, 'staffArchetype.primary', errors);
+  const secondary = ensureString(value.secondary, 'staffArchetype.secondary', errors, false);
+  if (!ids.includes(primary)) errors.push('staffArchetype.primary must be one of the archetype ids.');
+  if (secondary && !ids.includes(secondary)) errors.push('staffArchetype.secondary must be one of the archetype ids.');
+  if (secondary && secondary === primary) errors.push('staffArchetype.secondary must differ from the primary.');
+  return { primary, secondary, archetypes };
+};
 
 export const parseResumeSchema = (input: unknown, base: ResumeLetterProps): ResumeSchemaParseResult => {
   const errors: string[] = [];
@@ -370,6 +433,8 @@ export const parseResumeSchema = (input: unknown, base: ResumeLetterProps): Resu
     }
   }
 
+  const staffArchetype = parseStaffArchetype(input.staffArchetype, errors);
+
   const skillGroups = input.skillGroups;
   const legacyTechnicalSkills = input.technicalSkills;
   const normalizedSkillGroups: ResumeLetterProps['skillGroups'] = [];
@@ -417,6 +482,7 @@ export const parseResumeSchema = (input: unknown, base: ResumeLetterProps): Resu
     earlierExperiences: normalizedEarlierExperiences,
     spotlights: normalizedSpotlights,
     education: normalizedEducation,
+    staffArchetype,
     skillGroups: normalizedSkillGroups
   };
 

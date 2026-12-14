@@ -24,6 +24,7 @@ import {
   SnapshotCard,
   ExpEntry,
   SidebarExpertise,
+  SidebarStaffArchetype,
   EarlierExperienceCard
 } from './resume-letter-shared';
 
@@ -83,6 +84,21 @@ export interface ResumeLanguageItem {
   proficiency: string;
 }
 
+/** One staff-engineering archetype scored 0–5: how clearly it is demonstrated, and how much it is wanted next. */
+export interface ResumeArchetypeScore {
+  id: string;
+  label: string;
+  demonstrated: number;
+  affinity: number;
+}
+
+/** Exactly four archetypes, plotted clockwise from top-left; `primary`/`secondary` name archetype ids. */
+export interface ResumeStaffArchetype {
+  primary: string;
+  secondary: string;
+  archetypes: ResumeArchetypeScore[];
+}
+
 export interface ResumeLetterProps {
   name: string;
   title: string;
@@ -99,6 +115,7 @@ export interface ResumeLetterProps {
   spotlights: ResumeSpotlightItem[];
 
   education: ResumeEducationItem[];
+  staffArchetype: ResumeStaffArchetype | null;
   skillGroups: ResumeSkillGroup[];
 }
 
@@ -195,6 +212,8 @@ const TemplateResumeLetterP1: React.FC<ResumeLetterProps> = (props) => {
             </div>
           </div>
         )}
+
+        {props.staffArchetype && <SidebarStaffArchetype staff={props.staffArchetype} width={RESUME_SIDEBAR.primaryContentWidth} />}
 
         <SidebarExpertise groups={expertiseGroups} />
 
@@ -460,6 +479,7 @@ export const fields: Array<FieldDef<ResumeLetterProps>> = [
   { key: 'earlierExperiences', label: 'Earlier Experience', type: 'earlierExperienceItems' },
   { key: 'spotlights', label: 'Spotlights', type: 'spotlightItems' },
   { key: 'education', label: 'Education', type: 'educationItems' },
+  { key: 'staffArchetype', label: 'Staff Archetype', type: 'staffArchetype' },
   { key: 'skillGroups', label: 'Skill Groups', type: 'skillGroups' }
 ];
 

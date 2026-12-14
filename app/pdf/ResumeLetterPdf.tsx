@@ -18,7 +18,9 @@
  */
 
 import React from 'react';
-import { Document, Page, View, Text, Link, StyleSheet, Font, Svg, Rect, Defs, LinearGradient, Stop, Path } from '@react-pdf/renderer';
+import { Document, Page, View, Text, Link, StyleSheet, Font, Svg, Rect, Defs, LinearGradient, Stop, Path, Polygon, Line } from '@react-pdf/renderer';
+import type { ResumeArchetypeScore, ResumeStaffArchetype } from '../templates/TemplateResumeLetterP1';
+import { ARCHETYPE_LAYOUT, ARCHETYPE_LEGEND, ARCHETYPE_MUTED, archetypeChartGeometry, archetypeRank } from '../templates/resumeArchetype';
 import type { ResumeLetterProps } from '../templates/TemplateResumeLetterP1';
 import {
   buildResumePaginatedCards,
@@ -28,10 +30,11 @@ import {
   type ResumeExpertiseGroup,
   type ResumeSecondaryCard
 } from '../templates/resumeSecondaryLayout';
-import { RESUME_PAGE, RESUME_TYPE, RESUME_CARD } from '../templates/resumeGeometry';
+import { RESUME_PAGE, RESUME_TYPE, RESUME_CARD, RESUME_SIDEBAR } from '../templates/resumeGeometry';
 import { assertResumePdfLayoutFits } from './resumePdfLayout';
 import encodeSans500 from '@fontsource/encode-sans/files/encode-sans-latin-500-normal.woff?url';
 import encodeSans600 from '@fontsource/encode-sans/files/encode-sans-latin-600-normal.woff?url';
+import encodeSans700 from '@fontsource/encode-sans/files/encode-sans-latin-700-normal.woff?url';
 import libreFranklin400 from '@fontsource/libre-franklin/files/libre-franklin-latin-400-normal.woff?url';
 import libreFranklin500 from '@fontsource/libre-franklin/files/libre-franklin-latin-500-normal.woff?url';
 
@@ -51,7 +54,8 @@ Font.register({
   family: 'Encode Sans',
   fonts: [
     { src: fontSource(encodeSans500), fontWeight: 500 },
-    { src: fontSource(encodeSans600), fontWeight: 600 }
+    { src: fontSource(encodeSans600), fontWeight: 600 },
+    { src: fontSource(encodeSans700), fontWeight: 700 }
   ]
 });
 
@@ -777,6 +781,61 @@ const PdfEarlierExperience = ({ card }: { card: Extract<ResumeSecondaryCard, { t
   </SnapshotCard>
 );
 
+const PdfStaffArchetype = ({ staff }: { staff: ResumeStaffArchetype }) => {
+  const L = ARCHETYPE_LAYOUT;
+  const width = RESUME_SIDEBAR.primaryContentWidth;
+  const chart = archetypeChartGeometry(width);
+  const [topLeft, topRight, bottomRight, bottomLeft] = staff.archetypes;
+  const label = (item: ResumeArchetypeScore) => {
+    const rank = archetypeRank(staff, item.id);
+    return (
+      <Text
+        style={{
+          fontFamily: 'Encode Sans',
+          fontSize: L.labelFontSize,
+          lineHeight: L.labelRowHeight / L.labelFontSize,
+          fontWeight: rank === 'primary' ? 700 : 500,
+          color: rank === 'primary' ? C.DEEP_SEA : rank === 'secondary' ? C.TEXT : ARCHETYPE_MUTED
+        }}
+      >
+        {item.label}
+      </Text>
+    );
+  };
+  const row = { flexDirection: 'row' as const, justifyContent: 'space-between' as const, height: L.labelRowHeight };
+  const legendText = { fontFamily: 'Libre Franklin', fontWeight: 400, fontSize: L.legendFontSize, color: C.SECONDARY, marginLeft: 3 };
+  return (
+    <View style={S.sidebarMetaBlock} wrap={false}>
+      <Text style={S.sidebarMetaLabel}>Staff Archetype</Text>
+      <View style={row}>
+        {label(topLeft)}
+        {label(topRight)}
+      </View>
+      <Svg width={width} height={L.chartHeight} viewBox={`0 0 ${width} ${L.chartHeight}`} style={{ marginVertical: L.rowGap }}>
+        {[1, 2, 3, 4, 5].map((score) => (
+          <Polygon key={score} points={chart.ring(score)} fill='none' stroke='#d9d9d9' strokeWidth={0.5} />
+        ))}
+        <Line x1={chart.corners[0][0]} y1={chart.corners[0][1]} x2={chart.corners[2][0]} y2={chart.corners[2][1]} stroke='#d9d9d9' strokeWidth={0.5} />
+        <Line x1={chart.corners[1][0]} y1={chart.corners[1][1]} x2={chart.corners[3][0]} y2={chart.corners[3][1]} stroke='#d9d9d9' strokeWidth={0.5} />
+        <Polygon points={chart.shape(staff.archetypes.map((item) => item.demonstrated))} fill={C.DEEP_SEA} fillOpacity={0.18} stroke={C.DEEP_SEA} strokeWidth={1} />
+        <Polygon points={chart.shape(staff.archetypes.map((item) => item.affinity))} fill='none' stroke={C.DESERT} strokeWidth={1} strokeDasharray='2.5 2' />
+      </Svg>
+      <View style={row}>
+        {label(bottomLeft)}
+        {label(bottomRight)}
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', height: L.legendRowHeight, marginTop: L.legendGap }}>
+        <View style={{ width: 7, height: 7, backgroundColor: 'rgba(26, 55, 77, 0.18)', borderWidth: 1, borderColor: C.DEEP_SEA }} />
+        <Text style={legendText}>{ARCHETYPE_LEGEND.demonstrated}</Text>
+        <Svg width={10} height={2} style={{ marginLeft: 10 }}>
+          <Line x1={0} y1={1} x2={10} y2={1} stroke={C.DESERT} strokeWidth={1} strokeDasharray='2.5 2' />
+        </Svg>
+        <Text style={legendText}>{ARCHETYPE_LEGEND.affinity}</Text>
+      </View>
+    </View>
+  );
+};
+
 const PdfSidebarExpertise = ({ groups }: { groups: ResumeExpertiseGroup[] }) =>
   groups.length === 0 ? null : (
     <View style={S.sidebarMetaBlock}>
@@ -890,6 +949,8 @@ export const ResumeLetterPdf: React.FC<ResumeLetterPdfProps> = (props) => {
               ))}
             </View>
           )}
+
+          {props.staffArchetype && <PdfStaffArchetype staff={props.staffArchetype} />}
 
           <PdfSidebarExpertise groups={expertiseGroups} />
 

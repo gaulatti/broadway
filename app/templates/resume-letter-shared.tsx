@@ -5,6 +5,8 @@
 
 import React from 'react';
 import { RESUME_CARD, RESUME_TYPE } from './resumeGeometry';
+import { ARCHETYPE_LAYOUT, ARCHETYPE_LEGEND, ARCHETYPE_MUTED, archetypeChartGeometry, archetypeRank } from './resumeArchetype';
+import type { ResumeArchetypeScore, ResumeStaffArchetype } from './TemplateResumeLetterP1';
 import { EARLIER_GROUP_GAP, EARLIER_POSITION_SEPARATOR, EARLIER_POSITIONS_LINE_HEIGHT, type ResumeEarlierGroup } from './resumeSecondaryLayout';
 
 // ─── Desert & Sea Palette ───────────────────────────────────────────────────
@@ -300,6 +302,78 @@ export const ExpEntry = ({ role, company, date, highlights, subSpotlight }: ExpE
 };
 
 /** Sidebar "Expertise" block; page 1 shows the groups that fit and later pages continue the rest. */
+/** Staff archetype: four archetypes on the corners of a square chart; the ranking is the label weight and colour. */
+export const SidebarStaffArchetype = ({ staff, width }: { staff: ResumeStaffArchetype; width: number }) => {
+  const L = ARCHETYPE_LAYOUT;
+  const chart = archetypeChartGeometry(width);
+  const [topLeft, topRight, bottomRight, bottomLeft] = staff.archetypes;
+  const label = (item: ResumeArchetypeScore) => {
+    const rank = archetypeRank(staff, item.id);
+    return (
+      <span style={{ fontWeight: rank === 'primary' ? 700 : 500, color: rank === 'primary' ? C.DEEP_SEA : rank === 'secondary' ? C.TEXT : ARCHETYPE_MUTED }}>
+        {item.label}
+      </span>
+    );
+  };
+  const row: React.CSSProperties = {
+    display: 'flex',
+    justifyContent: 'space-between',
+    height: `${L.labelRowHeight}px`,
+    lineHeight: `${L.labelRowHeight}px`,
+    fontFamily: FONT_DISPLAY,
+    fontSize: `${L.labelFontSize}px`,
+    whiteSpace: 'nowrap'
+  };
+  return (
+    <div style={{ marginBottom: '16px' }}>
+      <div style={{ fontFamily: FONT_DISPLAY, fontSize: '8px', color: C.TERRACOTTA, letterSpacing: '1.4px', textTransform: 'uppercase' as const, marginBottom: '6px', fontWeight: 500 }}>
+        Staff Archetype
+      </div>
+      <div style={row}>
+        {label(topLeft)}
+        {label(topRight)}
+      </div>
+      <svg width={width} height={L.chartHeight} viewBox={`0 0 ${width} ${L.chartHeight}`} style={{ display: 'block', margin: `${L.rowGap}px 0` }} aria-hidden='true'>
+        {[1, 2, 3, 4, 5].map((score) => (
+          <polygon key={score} points={chart.ring(score)} fill='none' stroke='#d9d9d9' strokeWidth={0.5} />
+        ))}
+        <line x1={chart.corners[0][0]} y1={chart.corners[0][1]} x2={chart.corners[2][0]} y2={chart.corners[2][1]} stroke='#d9d9d9' strokeWidth={0.5} />
+        <line x1={chart.corners[1][0]} y1={chart.corners[1][1]} x2={chart.corners[3][0]} y2={chart.corners[3][1]} stroke='#d9d9d9' strokeWidth={0.5} />
+        <polygon points={chart.shape(staff.archetypes.map((item) => item.demonstrated))} fill={C.DEEP_SEA} fillOpacity={0.18} stroke={C.DEEP_SEA} strokeWidth={1} />
+        <polygon points={chart.shape(staff.archetypes.map((item) => item.affinity))} fill='none' stroke={C.DESERT} strokeWidth={1} strokeDasharray='2.5 2' />
+      </svg>
+      <div style={row}>
+        {label(bottomLeft)}
+        {label(bottomRight)}
+      </div>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px',
+          marginTop: `${L.legendGap}px`,
+          height: `${L.legendRowHeight}px`,
+          fontFamily: FONT_BODY,
+          fontSize: `${L.legendFontSize}px`,
+          color: C.SECONDARY,
+          whiteSpace: 'nowrap'
+        }}
+      >
+        <span style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
+          <span style={{ width: '7px', height: '7px', backgroundColor: 'rgba(26, 55, 77, 0.18)', border: `1px solid ${C.DEEP_SEA}`, boxSizing: 'border-box' }} />
+          {ARCHETYPE_LEGEND.demonstrated}
+        </span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
+          <svg width={10} height={2} aria-hidden='true'>
+            <line x1={0} y1={1} x2={10} y2={1} stroke={C.DESERT} strokeWidth={1} strokeDasharray='2.5 2' />
+          </svg>
+          {ARCHETYPE_LEGEND.affinity}
+        </span>
+      </div>
+    </div>
+  );
+};
+
 export const SidebarExpertise = ({ groups }: { groups: Array<{ id: string; title: string; text: string }> }) =>
   groups.length === 0 ? null : (
     <div style={{ marginBottom: '16px' }}>

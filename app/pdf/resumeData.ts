@@ -106,6 +106,16 @@ export const resumeData: ResumeLetterProps = {
     }
   ],
 
+  staffArchetype: {
+    primary: 'tech_lead',
+    secondary: 'architect',
+    archetypes: [
+      { id: 'tech_lead', label: 'Tech Lead', demonstrated: 4.4, affinity: 4.8 },
+      { id: 'right_hand', label: 'Right Hand', demonstrated: 3.2, affinity: 3.6 },
+      { id: 'solver', label: 'Solver', demonstrated: 4, affinity: 3.4 },
+      { id: 'architect', label: 'Architect', demonstrated: 3.9, affinity: 4.2 }
+    ]
+  },
   skillGroups: [
     {
       id: 'skills-1',

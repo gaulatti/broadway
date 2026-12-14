@@ -53,7 +53,7 @@ export const FONT_SETS = {
   gaulattiLetter: [FONTS.encodeSans600, FONTS.encodeSans700, FONTS.libreFranklin400, FONTS.libreFranklin600],
   modoItaliano: [FONTS.outfit400, FONTS.outfit600],
   sanremo: [FONTS.encodeSans400, FONTS.libreFranklin400, FONTS.libreFranklin500, FONTS.libreFranklin600, FONTS.libreFranklin700],
-  resumeLetter: [FONTS.encodeSans500, FONTS.encodeSans600, FONTS.libreFranklin400, FONTS.libreFranklin500],
+  resumeLetter: [FONTS.encodeSans500, FONTS.encodeSans600, FONTS.encodeSans700, FONTS.libreFranklin400, FONTS.libreFranklin500],
   sanremoPromo: [FONTS.funnelDisplay700, FONTS.funnelDisplay800, FONTS.libreFranklin400, FONTS.museoModerno800]
 } as const;
 

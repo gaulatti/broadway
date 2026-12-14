@@ -20,6 +20,7 @@ export type FieldType =
   | 'skillGroups'
   | 'spotlightItems'
   | 'earlierExperienceItems'
+  | 'staffArchetype'
   | 'contactLinks'
   | 'languageItems';
 

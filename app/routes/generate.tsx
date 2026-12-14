@@ -31,7 +31,8 @@ import {
   ResumeExperienceEditor,
   ResumeLanguageEditor,
   ResumeSkillGroupEditor,
-  ResumeSpotlightEditor
+  ResumeSpotlightEditor,
+  ResumeStaffArchetypeEditor
 } from '../components/ResumeDataEditor';
 import { exportNodeToPng, generateResumePdf, generateFifthbellLetterPdf, generateGaulattiLetterPdf, generateCdCoverPdf, imageExportErrorMessage } from '../utils/exportImage';
 import type { ResumeLetterProps } from '../templates/TemplateResumeLetterP1';
@@ -285,6 +286,12 @@ export default function Generate() {
                       <ResumeSpotlightEditor
                         value={(values[field.key] as ResumeLetterProps['spotlights']) || []}
                         onChange={(items) => handleFieldChange(field.key, items)}
+                      /></div></Field>
+                    ) : field.type === 'staffArchetype' ? (
+                      <Field label={field.label}><div>
+                      <ResumeStaffArchetypeEditor
+                        value={(values[field.key] as ResumeLetterProps['staffArchetype']) ?? null}
+                        onChange={(next) => handleFieldChange(field.key, next)}
                       /></div></Field>
                     ) : field.type === 'earlierExperienceItems' ? (
                       <Field label={field.label}><div>

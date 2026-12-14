@@ -2,6 +2,7 @@ import React from 'react';
 import { Button } from '@gaulatti/bleecker/components/button';
 import { Input } from '@gaulatti/bleecker/components/input';
 import { Textarea } from '@gaulatti/bleecker/components/textarea';
+import { Select } from '@gaulatti/bleecker/components/select';
 import type {
   ResumeEducationItem,
   ResumeEarlierExperienceItem,
@@ -9,7 +10,8 @@ import type {
   ResumeExperienceItem,
   ResumeLanguageItem,
   ResumeSkillGroup,
-  ResumeSpotlightItem
+  ResumeSpotlightItem,
+  ResumeStaffArchetype
 } from '../templates/TemplateResumeLetterP1';
 
 const uid = (prefix: string) => `${prefix}-${Math.random().toString(36).slice(2, 9)}`;
@@ -526,6 +528,125 @@ export const ResumeEarlierExperienceEditor: React.FC<EarlierExperienceEditorProp
             </div>
           );
         })}
+      </div>
+    </SectionFrame>
+  );
+};
+
+interface StaffArchetypeEditorProps {
+  value: ResumeStaffArchetype | null;
+  onChange: (value: ResumeStaffArchetype | null) => void;
+}
+
+const NO_SECONDARY = '__none__';
+
+/** The four staff-engineering archetypes, in chart order (clockwise from top-left). */
+const STARTER_ARCHETYPES = [
+  { id: 'tech_lead', label: 'Tech Lead' },
+  { id: 'right_hand', label: 'Right Hand' },
+  { id: 'solver', label: 'Solver' },
+  { id: 'architect', label: 'Architect' }
+];
+
+const clampScore = (raw: string) => {
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? Math.min(5, Math.max(0, parsed)) : 0;
+};
+
+export const ResumeStaffArchetypeEditor: React.FC<StaffArchetypeEditorProps> = ({ value, onChange }) => {
+  if (!value) {
+    return (
+      <SectionFrame
+        title='Staff Archetype'
+        addLabel='Add Archetype Chart'
+        onAdd={() =>
+          onChange({
+            primary: STARTER_ARCHETYPES[0].id,
+            secondary: '',
+            archetypes: STARTER_ARCHETYPES.map((item) => ({ ...item, demonstrated: 0, affinity: 0 }))
+          })
+        }
+      >
+        <p className='text-xs text-text-secondary italic'>No archetype chart. It appears in the page-1 sidebar between Education and Expertise.</p>
+      </SectionFrame>
+    );
+  }
+
+  const options = value.archetypes.map((item) => ({ label: item.label || item.id, value: item.id }));
+  const update = (index: number, patch: Partial<ResumeStaffArchetype['archetypes'][number]>) =>
+    onChange({ ...value, archetypes: value.archetypes.map((item, i) => (i === index ? { ...item, ...patch } : item)) });
+
+  return (
+    <SectionFrame title='Staff Archetype' addLabel='Remove Chart' onAdd={() => onChange(null)}>
+      <div className='grid grid-cols-2 gap-2'>
+        <label className='text-xs text-text-secondary space-y-1'>
+          <span>Primary (bold)</span>
+          <Select aria-label='Primary archetype' value={value.primary} onChange={(primary: string) => onChange({ ...value, primary, secondary: value.secondary === primary ? '' : value.secondary })} options={options} />
+        </label>
+        <label className='text-xs text-text-secondary space-y-1'>
+          <span>Secondary</span>
+          <Select
+            aria-label='Secondary archetype'
+            value={value.secondary || NO_SECONDARY}
+            onChange={(secondary: string) => onChange({ ...value, secondary: secondary === NO_SECONDARY ? '' : secondary })}
+            options={[{ label: 'None', value: NO_SECONDARY }, ...options.filter((option) => option.value !== value.primary)]}
+          />
+        </label>
+      </div>
+      <p className='text-xs text-text-secondary'>Scores run 0–5. Order sets the chart corners, clockwise from top-left.</p>
+      <div className='space-y-3'>
+        {value.archetypes.map((item, index) => (
+          <div key={item.id} className='rounded-lg border border-sand/40 bg-white dark:bg-sand/30 p-3 space-y-2'>
+            <Input
+              type='text'
+              value={item.label}
+              onChange={(e) => update(index, { label: e.target.value })}
+              aria-label={`Archetype ${index + 1} label`}
+              placeholder='Label'
+              className='w-full px-3 py-2 text-sm border border-sand/40 rounded-md bg-white dark:bg-sand'
+            />
+            <div className='grid grid-cols-2 gap-2'>
+              <Input
+                type='number'
+                min={0}
+                max={5}
+                step={0.1}
+                value={item.demonstrated}
+                onChange={(e) => update(index, { demonstrated: clampScore(e.target.value) })}
+                aria-label={`${item.label || 'Archetype'} demonstrated score`}
+                placeholder='Demonstrated'
+                className='w-full px-3 py-2 text-sm border border-sand/40 rounded-md bg-white dark:bg-sand'
+              />
+              <Input
+                type='number'
+                min={0}
+                max={5}
+                step={0.1}
+                value={item.affinity}
+                onChange={(e) => update(index, { affinity: clampScore(e.target.value) })}
+                aria-label={`${item.label || 'Archetype'} affinity score`}
+                placeholder='Affinity'
+                className='w-full px-3 py-2 text-sm border border-sand/40 rounded-md bg-white dark:bg-sand'
+              />
+            </div>
+            <div className='flex items-center gap-2'>
+              <Button
+                onClick={() => onChange({ ...value, archetypes: move(value.archetypes, index, index - 1) })}
+                disabled={index === 0}
+                className='text-xs px-2 py-1 rounded border border-sand/50 disabled:opacity-40'
+              >
+                Up
+              </Button>
+              <Button
+                onClick={() => onChange({ ...value, archetypes: move(value.archetypes, index, index + 1) })}
+                disabled={index === value.archetypes.length - 1}
+                className='text-xs px-2 py-1 rounded border border-sand/50 disabled:opacity-40'
+              >
+                Down
+              </Button>
+            </div>
+          </div>
+        ))}
       </div>
     </SectionFrame>
   );

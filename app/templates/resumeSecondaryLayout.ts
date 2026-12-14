@@ -13,6 +13,7 @@
 import type { ResumeLetterProps } from './TemplateResumeLetterP1';
 import { RESUME_PAGE, RESUME_SIDEBAR } from './resumeGeometry.ts';
 import { countResumeLines, measureResumeText, type ResumeTextStyle } from './resumeTextMetrics.ts';
+import { STAFF_ARCHETYPE_BLOCK_HEIGHT } from './resumeArchetype.ts';
 
 export type ResumeSecondaryCard =
   | {
@@ -259,7 +260,7 @@ export const buildResumeExpertiseGroups = (props: ResumeLetterProps): ResumeExpe
         .join(' • ')
     }));
 
-/** Space the page-1 sidebar leaves for Expertise after Education, Languages, the intro and the footer. */
+/** Space the page-1 sidebar leaves for Expertise after Education, the staff archetype, Languages, the intro and the footer. */
 const primarySidebarExpertiseBudget = (props: ResumeLetterProps) => {
   const width = RESUME_SIDEBAR.primaryContentWidth;
   const education = (props.education || []).filter((item) => item && (clean(item.degree) || clean(item.school) || clean(item.date)));
@@ -287,8 +288,9 @@ const primarySidebarExpertiseBudget = (props: ResumeLetterProps) => {
         (languages.length - 1) * 3 +
         SIDEBAR_SECTION_GAP;
   const introHeight = intro ? lines(intro, width, T.sidebarIntro) * 8 * 1.45 + 20 : 0;
+  const archetypeHeight = props.staffArchetype ? STAFF_ARCHETYPE_BLOCK_HEIGHT : 0;
 
-  return RESUME_PAGE.height - 2 * RESUME_PAGE.top - SIDEBAR_FOOTER_HEIGHT - educationHeight - languageHeight - introHeight;
+  return RESUME_PAGE.height - 2 * RESUME_PAGE.top - SIDEBAR_FOOTER_HEIGHT - educationHeight - archetypeHeight - languageHeight - introHeight;
 };
 
 /** Space a page-2+ sidebar leaves for Expertise under the "Name / Continued" block. */

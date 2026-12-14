@@ -14,6 +14,7 @@ import {
   type ResumeSecondaryCard
 } from './resumeSecondaryLayout.ts';
 import { countResumeLines, measureResumeText, type ResumeFontFace } from './resumeTextMetrics.ts';
+import { STAFF_ARCHETYPE_BLOCK_HEIGHT, archetypeChartGeometry, archetypeRank } from './resumeArchetype.ts';
 
 const fixture = JSON.parse(readFileSync(new URL('../../public/resume-pagination-example.json', import.meta.url), 'utf8'));
 const load = (input: unknown) => {
@@ -220,4 +221,65 @@ test('the downloadable JSON template round-trips earlier role groups', () => {
   const strip = (groups: typeof props.earlierExperiences) =>
     groups.map(({ role, date, positions }) => ({ role, date, positions: positions.map(({ company, location, date: when }) => ({ company, location, date: when })) }));
   assert.deepEqual(strip(load(exported).earlierExperiences), strip(props.earlierExperiences));
+});
+
+const archetypes = {
+  primary: 'beta',
+  secondary: 'alpha',
+  archetypes: [
+    { id: 'alpha', label: 'Alpha', demonstrated: 4.5, affinity: 4.9 },
+    { id: 'beta', label: 'Beta', demonstrated: 4.5, affinity: 4.9 },
+    { id: 'gamma', label: 'Gamma', demonstrated: 4.5, affinity: 3.6 },
+    { id: 'delta', label: 'Delta', demonstrated: 4.1, affinity: 3.5 }
+  ]
+};
+
+test('staff archetype parses, ranks and round-trips through the downloadable template', () => {
+  const props = load({ ...fixture, staffArchetype: archetypes });
+  assert.deepEqual(props.staffArchetype, archetypes);
+  assert.equal(archetypeRank(props.staffArchetype!, 'beta'), 'primary');
+  assert.equal(archetypeRank(props.staffArchetype!, 'alpha'), 'secondary');
+  assert.equal(archetypeRank(props.staffArchetype!, 'gamma'), 'other');
+  assert.deepEqual(load(JSON.parse(JSON.stringify(buildResumeSchemaExample(props)))).staffArchetype, archetypes);
+
+  // Absent means no chart, even when the base props (e.g. the gallery defaults) carry one.
+  const base = { ...props };
+  const parsed = parseResumeSchema(fixture, base as never);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.value!.staffArchetype, null);
+  assert.equal(load({ ...fixture, staffArchetype: { ...archetypes, secondary: undefined } }).staffArchetype!.secondary, '');
+});
+
+test('invalid staff archetypes are rejected with a reason', () => {
+  const errorsFor = (staffArchetype: unknown) => {
+    const result = parseResumeSchema({ ...fixture, staffArchetype }, {} as never);
+    assert.equal(result.ok, false);
+    return result.errors.join(' | ');
+  };
+  assert.match(errorsFor({ ...archetypes, archetypes: archetypes.archetypes.slice(0, 3) }), /exactly 4/);
+  assert.match(errorsFor({ ...archetypes, archetypes: archetypes.archetypes.map((a, i) => (i === 0 ? { ...a, affinity: 5.5 } : a)) }), /affinity must be a number from 0 to 5/);
+  assert.match(errorsFor({ ...archetypes, archetypes: archetypes.archetypes.map((a, i) => (i === 0 ? { ...a, demonstrated: '4' } : a)) }), /demonstrated must be a number/);
+  assert.match(errorsFor({ ...archetypes, primary: 'omega' }), /primary must be one of the archetype ids/);
+  assert.match(errorsFor({ ...archetypes, secondary: 'beta' }), /secondary must differ from the primary/);
+  assert.match(errorsFor({ ...archetypes, archetypes: archetypes.archetypes.map((a) => ({ ...a, id: 'same' })), primary: 'same' }), /ids must be unique/);
+  assert.match(errorsFor({ ...archetypes, archetypes: archetypes.archetypes.map((a, i) => (i === 1 ? { ...a, label: ' ' } : a)) }), /label must not be empty/);
+});
+
+test('the staff archetype block takes its height from the page-1 sidebar and Expertise continues on page 2', () => {
+  const without = buildResumePaginatedCards(load(fixture));
+  const withChart = buildResumePaginatedCards(load({ ...fixture, staffArchetype: archetypes }));
+  assert.ok(withChart.expertise.primary.length < without.expertise.primary.length, 'fewer Expertise groups fit on page 1');
+  const titles = (plan: typeof without) => [...plan.expertise.primary, ...plan.expertise.secondary.flat()].map((group) => group.title);
+  assert.deepEqual(titles(withChart), titles(without), 'every group still appears once, in order');
+  assert.equal(withChart.secondary.length, without.secondary.length, 'the main column is unaffected');
+  assert.ok(STAFF_ARCHETYPE_BLOCK_HEIGHT > 100 && STAFF_ARCHETYPE_BLOCK_HEIGHT < 160);
+});
+
+test('archetype scores plot from the centre (0) to the corners (5), clockwise from top-left', () => {
+  const chart = archetypeChartGeometry(135);
+  assert.equal(chart.shape([5, 5, 5, 5]), chart.ring(5));
+  assert.equal(chart.shape([0, 0, 0, 0]), Array(4).fill(`${chart.cx},${chart.cy}`).join(' '));
+  const [tl, tr, br, bl] = chart.corners;
+  assert.ok(tl[0] < tr[0] && tl[1] === tr[1] && br[1] > tr[1] && bl[0] === tl[0]);
+  assert.equal(chart.shape([2.5, 0, 0, 0]).split(' ')[0], `${(chart.cx + tl[0]) / 2},${(chart.cy + tl[1]) / 2}`);
 });

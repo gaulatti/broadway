@@ -9,6 +9,7 @@ import { transformWithEsbuild } from 'vite';
 import { parseResumeSchema } from '../templates/resumeSchema.ts';
 import { buildResumePaginatedCards } from '../templates/resumeSecondaryLayout.ts';
 import { assertResumePdfLayoutFits } from './resumePdfLayout.ts';
+import { STAFF_ARCHETYPE_BLOCK_HEIGHT } from '../templates/resumeArchetype.ts';
 
 // Exercise the real TSX document and real packaged fonts under the Node test runner.
 const require = createRequire(import.meta.url);
@@ -131,4 +132,26 @@ test('earlier experience role groups stack without overlapping in the PDF', asyn
   for (let i = 1; i < groups.length; i++) {
     assert.ok(groups[i].box.top >= groups[i - 1].box.top + groups[i - 1].box.height, `group ${i} overlaps the one above it`);
   }
+});
+
+test('the staff archetype chart renders in the page-1 PDF sidebar within its reserved height', async () => {
+  const staffArchetype = {
+    primary: 'beta',
+    secondary: 'alpha',
+    archetypes: [
+      { id: 'alpha', label: 'Alpha', demonstrated: 4.5, affinity: 4.9 },
+      { id: 'beta', label: 'Beta', demonstrated: 4.5, affinity: 4.9 },
+      { id: 'gamma', label: 'Gamma', demonstrated: 4.5, affinity: 3.6 },
+      { id: 'delta', label: 'Delta', demonstrated: 4.1, affinity: 3.5 }
+    ]
+  };
+  const { layout } = await render({ ...fixture, staffArchetype });
+  assertResumePdfLayoutFits(layout, layout.children.length);
+  const find = (node: any): any =>
+    node.type === 'VIEW' && node.children?.[0]?.type === 'TEXT' && /^Staff Archetype/i.test(text(node.children[0]).trim()) ? node : (node.children || []).map(find).find(Boolean);
+  const block = find(layout.children[0]);
+  assert.ok(block, 'the block is on page 1');
+  assert.equal(find(layout.children[1]), undefined, 'and only there');
+  for (const label of ['Alpha', 'Beta', 'Gamma', 'Delta', 'Demonstrated', 'Next-role affinity']) assert.ok(text(block).includes(label));
+  assert.ok(block.box.height + 16 <= STAFF_ARCHETYPE_BLOCK_HEIGHT + 0.5, `rendered ${block.box.height + 16}pt, reserved ${STAFF_ARCHETYPE_BLOCK_HEIGHT}pt`);
 });

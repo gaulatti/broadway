@@ -21,7 +21,19 @@ export class TemplateFontContractError extends Error {
 
 export function isPackagedFontUrl(url: string): boolean {
   const value = url.trim();
-  return value.startsWith('/') || value.startsWith('./') || value.startsWith('../') || value.startsWith('data:font/') || value.startsWith('data:application/font-');
+  if (value.startsWith('/') || value.startsWith('./') || value.startsWith('../') || value.startsWith('data:font/') || value.startsWith('data:application/font-')) return true;
+  const lower = value.toLowerCase();
+  if (lower.startsWith('file:')) return true;
+  if (!lower.startsWith('http://') && !lower.startsWith('https://')) return false;
+
+  // http(s) is packaged only when it is served from the page's own origin; any other origin is a remote asset.
+  const location = (globalThis as { location?: { origin: string } }).location;
+  if (!location) return false;
+  try {
+    return new URL(value).origin === location.origin;
+  } catch {
+    return false;
+  }
 }
 
 export function validateTemplateFontContract(templates: readonly FontAwareTemplateDefinition[]): void {

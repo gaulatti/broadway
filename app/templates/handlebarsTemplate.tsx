@@ -31,7 +31,7 @@ function buildQrCodeHtml(url: string): string {
 }
 
 function registerHelpers(): void {
-  // Helper used by @fifthbell/brokaw instagram-image.hbs when a URL is
+  // Helper used by @fifthbell/brokaw in its Instagram image template when a URL is
   // provided instead of pre-rendered QR HTML.
   Handlebars.registerHelper('instagramQrCode', (url: string) => {
     if (!url) return '';

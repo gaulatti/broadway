@@ -13,16 +13,7 @@ import { templateDefinition as sanremoStoryDefinition } from './TemplateSanremoS
 import { templateDefinition as sanremoPostDefinition } from './TemplateSanremoPost';
 import { templateDefinition as sanremoPost16x9Definition } from './TemplateSanremoPost16x9';
 import { templateDefinition as sanremoStory16x9Definition } from './TemplateSanremoStory16x9';
-import { templateDefinition as sanremoPost16x9GiorgiaDefinition } from './TemplateSanremoPost16x9Giorgia';
-import { templateDefinition as sanremoStory16x9GiorgiaDefinition } from './TemplateSanremoStory16x9Giorgia';
 import { templateDefinition as sanremoPromoPostDefinition } from './TemplateSanremoPromoPost';
-import { templateDefinition as modoitalianoPostDefinition } from './TemplateModoItalianoPost';
-import { templateDefinition as modoitalianoGiorgiaPostDefinition } from './TemplateModoItalianoGiorgiaPost';
-import { templateDefinition as modoitalianoGiorgiaStoryDefinition } from './TemplateModoItalianoGiorgiaStory';
-import { templateDefinition as modoitalianoGiorgiaYouTubeThumbnailDefinition } from './TemplateModoItalianoGiorgiaYouTubeThumbnail';
-import { templateDefinition as modoitalianoGiorgiaYouTubePromoPostDefinition } from './TemplateModoItalianoGiorgiaYouTubePromoPost';
-import { templateDefinition as modoitalianoGiorgiaYouTubePromoStoryDefinition } from './TemplateModoItalianoGiorgiaYouTubePromoStory';
-import { templateDefinition as instagramImageDefinition } from './TemplateInstagramImage';
 import { templateDefinition as cdCoverDefinition } from './TemplateCdCover';
 import { templateDefinition as newspaperFrontPageDefinition } from './TemplateNewspaperFrontPage';
 import { templateDefinition as newspaperFrontPageLandscapeDefinition } from './TemplateNewspaperFrontPageLandscape';
@@ -32,13 +23,6 @@ import { templateDefinition as gaulattiLetterDefinition } from './TemplateGaulat
 import { validateTemplateFontContract } from './fontContract';
 
 export const templates: TemplateDefinition[] = [
-  modoitalianoPostDefinition,
-  modoitalianoGiorgiaPostDefinition,
-  modoitalianoGiorgiaStoryDefinition,
-  modoitalianoGiorgiaYouTubeThumbnailDefinition,
-  modoitalianoGiorgiaYouTubePromoPostDefinition,
-  modoitalianoGiorgiaYouTubePromoStoryDefinition,
-  instagramImageDefinition,
   cdCoverDefinition,
   newspaperFrontPageDefinition,
   newspaperFrontPageLandscapeDefinition,
@@ -49,9 +33,7 @@ export const templates: TemplateDefinition[] = [
   sanremoStoryDefinition,
   sanremoPostDefinition,
   sanremoPost16x9Definition,
-  sanremoStory16x9Definition,
-  sanremoPost16x9GiorgiaDefinition,
-  sanremoStory16x9GiorgiaDefinition
+  sanremoStory16x9Definition
   // Add more templates here as they are created
 ];
 

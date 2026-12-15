@@ -9,6 +9,10 @@ on:
       - 'wiki/**'
       - '*.md'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   # Promotion gate: video render/media/draft checks that left CI (owner order 2026-12-14).
   promotion:

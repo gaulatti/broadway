@@ -29,6 +29,10 @@ jobs:
           cache: npm
           cache-dependency-path: video/package-lock.json
 
+      # video:test (kept in CI) probes its fixture media with ffprobe.
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install --yes ffmpeg
+
       - name: Install isolated renderer dependencies
         run: npm ci --prefix video
 

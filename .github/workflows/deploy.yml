@@ -31,6 +31,10 @@ jobs:
       - name: Install isolated renderer dependencies
         run: npm ci --prefix video
 
+      - name: Run recording-draft workflow test
+        shell: bash
+        run: npm --prefix video run test:draft
+
       - name: Render fixture
         run: npm run video:render
 

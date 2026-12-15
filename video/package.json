@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "tsx scripts/check-contract.ts && tsx --test scripts/recording-draft-workflow.test.ts",
+    "test": "tsx scripts/check-contract.ts",
+    "test:draft": "tsx --test scripts/recording-draft-workflow.test.ts",
     "compositions": "remotion compositions src/index.ts",
     "render:fixture": "node --import=tsx scripts/render.ts fixtures/modo-italiano-giorgia.json out/modo-italiano-giorgia.mp4",
     "verify:media": "node scripts/verify-media.mjs fixtures/modo-italiano-giorgia.json out/modo-italiano-giorgia.mp4",

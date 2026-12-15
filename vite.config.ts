@@ -72,9 +72,9 @@ export default defineConfig({
   },
   optimizeDeps: {
     include: ['fast-average-color'],
-    exclude: ['@gaulatti/bleecker']
+    exclude: ['@gaulatti/bleecker', '@fifthbell/brokaw', '@modoitaliano/giorgia']
   },
   ssr: {
-    noExternal: ['@gaulatti/bleecker']
+    noExternal: ['@gaulatti/bleecker', '@fifthbell/brokaw', '@modoitaliano/giorgia']
   }
 });
